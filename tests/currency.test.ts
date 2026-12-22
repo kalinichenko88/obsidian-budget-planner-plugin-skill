@@ -26,6 +26,8 @@ describe('readCommentAmount', () => {
     ['120 EURO rest', 120, 'EUR'],
     ['900 euro', 900, 'EUR'],
     ['  $7', 7, 'USD'],
+    ['euro 120', 120, 'EUR'],
+    ['euro120', 120, 'EUR'],
   ];
 
   for (const [comment, amount, code] of amounts) {

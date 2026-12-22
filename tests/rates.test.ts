@@ -131,6 +131,50 @@ describe('getRates', () => {
     assert.equal(warnings.length, 1);
   });
 
+  test('saved rates that lack a code of the settings are stale', async () => {
+    const root = copyVault();
+    const stub = counting(() => NBG);
+
+    saveRates(root, { ...OLD, fetchedOn: '2026-12-23', perUnit: { USD: 2.6 } });
+
+    const { rates } = await getRates({ root, settings: readSettings(root), today: TODAY, fetchJson: stub.fetchJson });
+
+    assert.equal(stub.calls.length, 1);
+    assert.equal(rates.perUnit.EUR, 2.766);
+  });
+
+  test('saved rates that lack a code of the settings are no fallback', async () => {
+    const root = copyVault();
+
+    saveRates(root, { ...OLD, perUnit: { USD: 2.6 } });
+
+    await assert.rejects(
+      getRates({ root, settings: readSettings(root), today: TODAY, fetchJson: counting(() => '<html>').fetchJson }),
+      /allow the network for nbg\.gov\.ge/,
+    );
+  });
+
+  test('the base currency in the settings needs no rate', async () => {
+    const root = copyVault();
+    const file = join(root, '.budget-planner/settings.json');
+    const settings: unknown = JSON.parse(readFileSync(file, 'utf8'));
+
+    assert.ok(typeof settings === 'object' && settings !== null && 'currencies' in settings);
+    Object.assign(settings.currencies as object, { GEL: ['₾'] });
+    writeFileSync(file, JSON.stringify(settings));
+
+    const { rates, warnings } = await getRates({
+      root,
+      settings: readSettings(root),
+      today: TODAY,
+      fetchJson: counting(() => NBG).fetchJson,
+    });
+
+    assert.deepEqual(warnings, []);
+    assert.equal(rates.perUnit.USD, 2.5843);
+    assert.equal(JSON.parse(readFileSync(join(root, '.budget-planner/rates.json'), 'utf8')).fetchedOn, '2026-12-23');
+  });
+
   test('cacheOnly reads rates.json and never fetches', async () => {
     const root = copyVault();
     const stub = counting(() => NBG);

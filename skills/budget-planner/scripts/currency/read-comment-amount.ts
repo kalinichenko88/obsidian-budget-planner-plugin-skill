@@ -7,19 +7,25 @@ export function readCommentAmount(comment: string, currencies: Settings['currenc
     return list.map((mark) => ({ code, mark: mark.toLowerCase() }));
   });
   const lower = text.toLowerCase();
-  const prefix = marks.find(({ mark }) => {
-    return lower.startsWith(mark);
-  });
+  const prefixes = marks
+    .filter(({ mark }) => {
+      return lower.startsWith(mark);
+    })
+    .sort((first, second) => {
+      return second.mark.length - first.mark.length;
+    });
 
-  if (prefix) {
+  for (const prefix of prefixes) {
     const start = text.slice(prefix.mark.length).trimStart();
     const found = AMOUNT.exec(start);
 
-    if (!found) {
-      return NONE;
+    if (found) {
+      return isAmbiguous(start.slice(found[0].length)) ? AMBIGUOUS : amountOf(found[0], prefix.code);
     }
+  }
 
-    return isAmbiguous(start.slice(found[0].length)) ? AMBIGUOUS : amountOf(found[0], prefix.code);
+  if (prefixes.length > 0) {
+    return NONE;
   }
 
   const group = GROUP.exec(text);

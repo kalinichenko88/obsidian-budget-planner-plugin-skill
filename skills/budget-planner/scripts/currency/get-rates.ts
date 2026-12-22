@@ -27,24 +27,34 @@ export async function getRates(options: GetRatesOptions): Promise<{ rates: Rates
   }
 
   const fetchedOn = localDate(today);
+  const codes = Object.keys(settings.currencies).filter((code) => {
+    return code !== settings.baseCurrency;
+  });
+  const usable =
+    saved &&
+    codes.every((code) => {
+      return saved.perUnit[code] !== undefined;
+    })
+      ? saved
+      : undefined;
 
-  if (saved && saved.fetchedOn === fetchedOn) {
-    return { rates: saved, warnings: [] };
+  if (usable && usable.fetchedOn === fetchedOn) {
+    return { rates: usable, warnings: [] };
   }
 
   try {
-    const rates = readAnswer(await fetchJson(NBG_URL), Object.keys(settings.currencies), fetchedOn);
+    const rates = readAnswer(await fetchJson(NBG_URL), codes, fetchedOn);
 
     mkdirSync(join(root, '.budget-planner'), { recursive: true });
     writeFileSync(file, `${JSON.stringify(rates, null, 2)}\n`);
 
     return { rates, warnings: [] };
   } catch {
-    if (!saved) {
+    if (!usable) {
       throw new Error('no rates: allow the network for nbg.gov.ge, then run again');
     }
 
-    return { rates: saved, warnings: [`NBG did not answer: rates of ${saved.date} from rates.json`] };
+    return { rates: usable, warnings: [`NBG did not answer: rates of ${usable.date} from rates.json`] };
   }
 }
 
