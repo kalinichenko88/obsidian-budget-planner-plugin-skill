@@ -1,0 +1,40 @@
+[
+  {
+    "date": "2026-12-23T00:00:00.000Z",
+    "currencies": [
+      {
+        "code": "EUR",
+        "quantity": 1,
+        "rateFormated": "2.766",
+        "diffFormated": "0.0000",
+        "rate": 2.766,
+        "name": "Euro",
+        "diff": 0.0,
+        "date": "2026-12-22T17:01:04.959Z",
+        "validFromDate": "2026-12-23T00:00:00.000Z"
+      },
+      {
+        "code": "JPY",
+        "quantity": 100,
+        "rateFormated": "1.7",
+        "diffFormated": "0.0000",
+        "rate": 1.7,
+        "name": "Japanese Yen",
+        "diff": 0.0,
+        "date": "2026-12-22T17:01:04.959Z",
+        "validFromDate": "2026-12-23T00:00:00.000Z"
+      },
+      {
+        "code": "USD",
+        "quantity": 1,
+        "rateFormated": "2.5843",
+        "diffFormated": "0.0000",
+        "rate": 2.5843,
+        "name": "US Dollar",
+        "diff": 0.0,
+        "date": "2026-12-22T17:01:04.959Z",
+        "validFromDate": "2026-12-23T00:00:00.000Z"
+      }
+    ]
+  }
+]
