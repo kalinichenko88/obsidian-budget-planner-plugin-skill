@@ -28,7 +28,9 @@
 - The endpoint
   `https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/?currencies=USD,EUR`
   answered with the rates of 2026-12-23 and needs no key. It is the API of the
-  bank's site: no documentation for it was found.
+  bank's site: no documentation for it was found. A request with two codes
+  once gave an empty list three times, while a request with no `currencies`
+  filter answered (architecture reader, 2026-12-22T20:45Z).
 
 ## Revisit when
 
@@ -42,3 +44,8 @@ stops.
 - The rate of the person's bank: closer to the real cost, but a script must
   read the bank's site, and that breaks most often.
 - A rate that the model finds on the web: a different result on each run.
+- Frankfurter v2 (`api.frankfurter.dev/v2`): no key, any base currency, and
+  NBG as one of its providers. Not taken now: a middleman whose operator and
+  limits were not checked, and it gave the rate one day behind NBG on
+  2026-12-23. It is the first candidate when a user needs another base
+  currency.

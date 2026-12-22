@@ -43,16 +43,6 @@ Success: the author has a budget note for each month from January to March
 
 ## Open questions
 
-### Q-1 What advice does the first version give?
-
-- Answers: person
-- Blocks: the advice part of the first version
-- Since: 2026-12-23
-
-The proposal: arithmetic over the person's own goals only (what is left after
-the mandatory rows, the monthly amount that reaches a goal by its date), with a
-note that an AI wrote it.
-
 ### Q-2 Does advice on savings and debts fall under the rules for financial advice?
 
 - Answers: lawyer
@@ -62,20 +52,11 @@ note that an AI wrote it.
 The product readers named Article 6.1 of Russian Federal Law 39-FZ and the
 OpenAI rule on "tailored advice that requires a license".
 
-### Q-3 Who creates the note of a new month: the skill, or the person's note template?
-
-- Answers: person
-- Blocks: PDR 0001
-- Since: 2026-12-23
-
-### Q-4 Where does the skill take the income from?
-
-- Answers: person
-- Blocks: a check of the budget against the income
-- Since: 2026-12-23
-
 ## Decisions
 
 - [0001 First version: carry the previous month forward](pdr/0001-first-version.md) — accepted; revisit when: the author has no budget note for a month in 2027, or reports that the carry-over still needs manual work
 - [0002 Distribution: a public repository from day one](pdr/0002-distribution.md) — accepted; revisit when: a person other than the author opens an issue or asks how to install the skill
 - [0003 Currencies: one base currency, rates of the run day](pdr/0003-currencies.md) — accepted; revisit when: a user needs a base currency other than GEL, or the rate source changes or stops
+- [0004 The month note: the template gives an empty block, the skill fills it](pdr/0004-month-note.md) — accepted; revisit when: a user asks the skill to create the month note itself
+- [0005 Income: the skill asks for it on each run and keeps both amounts](pdr/0005-income.md) — accepted; revisit when: a user has more than one income in a month that must stay apart
+- [0006 Advice: numbers from the script, words from the model](pdr/0006-advice.md) — accepted; revisit when: the author wants advice that needs a number that the script does not compute, or Q-2 gets its answer

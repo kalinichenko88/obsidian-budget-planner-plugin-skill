@@ -18,8 +18,9 @@ month from the budget of the previous month.
   plugin. The model reads, explains and asks.
 - The skill writes only into the note of the new month.
 
-Advice, installs through a catalog, and changes to the plugin's format come
-after the first version is in use.
+Advice in the first version uses only numbers that a script computes
+(PDR 0006). Wider advice, installs through a catalog, and changes to the
+plugin's format come after the first version is in use.
 
 ## Rests on
 
@@ -53,4 +54,4 @@ carry-over still needs manual work.
 
 ## Links
 
-PDR 0003
+PDR 0003, PDR 0004, PDR 0005, PDR 0006
