@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function pluginVersionWarning(root: string): string | null {
-  const expected = readVersion(new URL('../plugin/source.json', import.meta.url).pathname);
+  const expected = readVersion(fileURLToPath(new URL('../plugin/source.json', import.meta.url)));
   const manifest = join(root, '.obsidian/plugins/budget-planner/manifest.json');
 
   if (!existsSync(manifest)) {

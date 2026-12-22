@@ -14,8 +14,10 @@ export function readSettings(root: string): Settings {
   const top = object(data, 'settings');
   const monthNote = inside(root, text(top.monthNote, 'monthNote'), 'monthNote');
 
-  if (!monthNote.includes('{YYYY}')) {
-    throw new Error(`monthNote: must hold {YYYY}, got "${monthNote}"`);
+  for (const token of ['{YYYY}', '{MM}']) {
+    if (!monthNote.includes(token)) {
+      throw new Error(`monthNote: must hold ${token}, got "${monthNote}"`);
+    }
   }
 
   const baseCurrency = code(top.baseCurrency, 'baseCurrency');

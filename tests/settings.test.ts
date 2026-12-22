@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, test } from 'node:test';
@@ -48,6 +48,7 @@ describe('readSettings', () => {
     ['unknown source', { rates: { source: 'ecb' } }, /rates\.source.*ecb/],
     ['base not GEL for nbg', { baseCurrency: 'EUR' }, /baseCurrency/],
     ['no {YYYY} in monthNote', { monthNote: 'Monthly.md' }, /monthNote/],
+    ['no {MM} in monthNote', { monthNote: 'Journal/{YYYY}.md' }, /monthNote/],
     ['note outside the vault', { notes: { goals: ['../x.md'], debts: [] } }, /notes\.goals/],
     ['empty income property', { income: { property: '' } }, /income\.property/],
   ];
@@ -76,6 +77,18 @@ describe('pluginVersionWarning', () => {
 
     assert.match(warning ?? '', /1\.2\.8/);
     assert.match(warning ?? '', /1\.3\.0/);
+  });
+
+  test('works from a folder with a space in its path', async () => {
+    const scripts = join(mkdtempSync(join(tmpdir(), 'skill ')), 'scripts');
+
+    mkdirSync(scripts);
+    cpSync(resolve(import.meta.dirname, '../skills/budget-planner/scripts/vault'), join(scripts, 'vault'), { recursive: true });
+    cpSync(resolve(import.meta.dirname, '../skills/budget-planner/scripts/plugin'), join(scripts, 'plugin'), { recursive: true });
+
+    const copy = await import(join(scripts, 'vault/plugin-version-warning.ts'));
+
+    assert.equal(copy.pluginVersionWarning(FIXTURE), null);
   });
 
   test('says when the plugin is not installed', () => {
