@@ -1,7 +1,7 @@
 # First version of the budget skill: design
 
 - Date: 2026-12-23
-- Status: draft
+- Status: approved
 - Product decisions: [PRODUCT.md](../../PRODUCT.md), PDR [0001](../../pdr/0001-first-version.md), [0002](../../pdr/0002-distribution.md), [0003](../../pdr/0003-currencies.md), [0004](../../pdr/0004-month-note.md), [0005](../../pdr/0005-income.md), [0006](../../pdr/0006-advice.md)
 
 ## Intent
