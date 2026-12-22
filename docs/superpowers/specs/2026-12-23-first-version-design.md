@@ -216,8 +216,14 @@ version that the copied rules came from, the output has a warning.
   the plugin reads `1 500,50` as `150050`. The parser keeps the raw cell for
   this check.
 - A source block that has rows above its first category (#57), or no category
-  line (#58), gets a warning, and the script carries it as the plugin reads
-  it.
+  line (#58), stops `plan` with an error that names the shape and asks the
+  person to add a category line to the source note. The plugin itself loses
+  or renames such rows on its next edit, so the script does not guess. None of
+  the author's 21 main blocks with rows has either shape, so the formatter
+  stays an exact port.
+- With no earlier month, no row is new: `plan` flags nothing and gives a
+  warning that the history is too short. With no source month in 24 months,
+  `plan` stops with an error.
 
 The model can point out names that look like the same row with a typo, but it
 never changes a key or a flag.
