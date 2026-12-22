@@ -62,4 +62,5 @@ None yet: they come from the project's own sizes, after the first code.
 
 ## ADRs
 
-None yet.
+- [0001 Script runtime: TypeScript run by Node with no build step](adr/0001-script-runtime.md)
+- [0002 Parse rules: a port of the plugin's rules, not a dependency](adr/0002-parse-rules.md)

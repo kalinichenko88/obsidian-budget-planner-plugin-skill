@@ -1,0 +1,14 @@
+{
+  "repository": "kalinichenko88/obsidian-budget-planner-plugin",
+  "version": "1.3.0",
+  "commit": "e7125917ecbcd8f232c47bc99684e5e3c19e660b",
+  "files": [
+    { "path": "src/codeblocks/constants.ts", "sha": "defc441639fa6993d123945039cdb425ec5f29ca" },
+    { "path": "src/codeblocks/BudgetCodeParser.ts", "sha": "1de2e1fc8b8d3266027054bc2efdf3a9e3d9498c" },
+    { "path": "src/codeblocks/helpers/splitRowCells.ts", "sha": "f6269efa1bafb832e9a06c8684868d053ee5f152" },
+    { "path": "src/codeblocks/BudgetCodeFormatter.ts", "sha": "fd64fa6cd3888e63c1e83e46aa5ac49fb89315b6" },
+    { "path": "src/codeblocks/ui/componets/Table/Footer/Footer.svelte", "sha": "b1770e68ce3faed492cf116b64efa5d54337c77b" },
+    { "path": "src/codeblocks/ui/componets/Table/CategoryFooter/CategoryFooter.svelte", "sha": "a1479abb5a3853e4f624dbdc4823154a79be9fa1" },
+    { "path": "src/codeblocks/ui/helpers/moneyFormatter.ts", "sha": "099d9ff0c4fcd713cb42f1f83f1cfdd6636fc255" }
+  ]
+}
