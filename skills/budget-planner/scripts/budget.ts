@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { runConvert } from './commands/convert.ts';
 import { buildPlan } from './commands/plan.ts';
 import { runSummary } from './commands/summary.ts';
+import { runWrite } from './commands/write.ts';
 import { fetchJson } from './currency/fetch-json.ts';
 import { checkMonth } from './months/check-month.ts';
 import { parseMonthArgument } from './months/parse-month-argument.ts';
@@ -49,6 +50,28 @@ async function main(): Promise<void> {
       }
 
       return runConvert(context, Number(amount), code);
+    }
+
+    if (command === 'write') {
+      const { expect, income } = values;
+
+      if (expect === undefined) {
+        throw new Error('write: --expect is required');
+      }
+
+      if (income === undefined) {
+        throw new Error('write: --income is required');
+      }
+
+      return runWrite(context, {
+        month: parseMonthArgument(values.month, today),
+        expect,
+        income: income.trim() === '' ? Number.NaN : Number(income),
+        incomeCurrency: values['income-currency'] ?? context.settings.baseCurrency,
+        drop: values.drop ?? [],
+        add: values.add ?? [],
+        replace: values.replace ?? false,
+      });
     }
 
     throw new Error(`unknown command: ${command ?? '(none)'}`);
