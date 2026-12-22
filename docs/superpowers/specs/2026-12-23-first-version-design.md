@@ -121,7 +121,8 @@ skills/budget-planner/
   scripts/…               the modules that it imports
   settings.example.json
 tests/                    *.test.ts and a made-up vault in tests/fixtures/
-docs/                     PRODUCT.md, pdr/, adr/, superpowers/
+docs/                     ARCHITECTURE.md, PRODUCT.md, pdr/, adr/, superpowers/
+AGENTS.md, CLAUDE.md      instructions for agents; CLAUDE.md links to AGENTS.md
 package.json              dev dependencies for the check only
 README.md
 ```
@@ -195,7 +196,8 @@ version that the copied rules came from, the output has a warning.
   exists and whose main block has at least one row. The script looks back at
   most 24 months. Months with no note are skipped.
 - The **earlier months** are the 3 existing month notes before the source
-  month, each with a main block that has rows.
+  month, each with a main block that has rows, at most 24 months back from the
+  source month.
 
 ### Carry-over rules
 
@@ -243,7 +245,8 @@ never changes a key or a flag.
   `quantity`, from
   `https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/`, with no
   `currencies` filter: a request with several codes once gave an empty list,
-  and a request with no filter answered. One request on each run.
+  and a request with no filter answered. At most one request on each run, for
+  all the codes; a run on a day that already fetched reuses `rates.json`.
 - An error, an empty list, or a list with no entry for a code in the settings
   is a failure. Then `plan` uses `rates.json` and puts a warning with the date
   of those rates into its output. With no `rates.json`, it stops and says that
@@ -269,7 +272,7 @@ JSON object to stdout and changes no file except `rates.json`:
   it exists;
 - a digest of the source block, the target note and the rates.
 
-`node scripts/budget.ts write --expect <digest> --income <amount> <code> [--month YYYY-MM] [--vault <path>] [--drop <id>]… [--add <id>]… [--replace]`:
+`node scripts/budget.ts write --expect <digest> --income <amount> [--income-currency <code>] [--month YYYY-MM] [--vault <path>] [--drop <id>]… [--add <id>]… [--replace]`:
 
 - makes no network request: it reads the rates from `rates.json`;
 - builds the same block, drops the rows named in `--drop`, and adds the
@@ -335,7 +338,7 @@ file other than the settings file.
 
 ### Tests and the check
 
-- `node --test` over `tests/*.test.ts`. The tests use the made-up vault in
+- `node --test` over `tests/**/*.test.ts`. The tests use the made-up vault in
   `tests/fixtures/` and never call the network: the rate fetch takes a
   replaceable function, or the tests give the rates.
 - The parse and format tests take the cases of the plugin's own tests for the
