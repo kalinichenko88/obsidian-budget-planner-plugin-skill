@@ -22,27 +22,27 @@ export function readCommentAmount(comment: string, currencies: Settings['currenc
     return isAmbiguous(start.slice(found[0].length)) ? AMBIGUOUS : amountOf(found[0], prefix.code);
   }
 
-  const found = AMOUNT.exec(text);
+  const group = GROUP.exec(text);
 
-  if (!found) {
+  if (!group) {
     return NONE;
   }
 
-  const rest = text.slice(found[0].length);
-
-  if (isAmbiguous(rest)) {
-    return AMBIGUOUS;
-  }
-
-  const afterSpaces = rest.trimStart().toLowerCase();
+  const afterSpaces = text.slice(group[0].length).trimStart().toLowerCase();
   const suffix = marks.find(({ mark }) => {
     return afterSpaces.startsWith(mark) && !LETTER.test(afterSpaces.slice(mark.length, mark.length + 1));
   });
 
-  return suffix ? amountOf(found[0], suffix.code) : NONE;
+  if (!suffix) {
+    return NONE;
+  }
+
+  return PLAIN_AMOUNT.test(group[0]) ? amountOf(group[0], suffix.code) : AMBIGUOUS;
 }
 
 const AMOUNT = /^\d+(\.\d+)?/;
+const PLAIN_AMOUNT = /^\d+(\.\d+)?$/;
+const GROUP = /^\d+(?:[,. ]\d+)*/;
 const LETTER = /^\p{L}/u;
 const NONE: CommentAmount = { kind: 'none' };
 const AMBIGUOUS: CommentAmount = { kind: 'ambiguous' };

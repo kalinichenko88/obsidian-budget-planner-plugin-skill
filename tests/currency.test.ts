@@ -34,13 +34,13 @@ describe('readCommentAmount', () => {
     });
   }
 
-  for (const comment of ['$1,500', '$1 500', '1 500 euro']) {
+  for (const comment of ['$1,500', '$1 500', '1 500 euro', '1,500$']) {
     test(`"${comment}" is ambiguous`, () => {
       assert.deepEqual(readCommentAmount(comment, CURRENCIES), { kind: 'ambiguous' });
     });
   }
 
-  for (const comment of ['maybe $40 later', 'eur: 300 + 200', '120 euros', '']) {
+  for (const comment of ['maybe $40 later', 'eur: 300 + 200', '120 euros', '2 3 things', '10, 20', '']) {
     test(`"${comment}" has no amount`, () => {
       assert.deepEqual(readCommentAmount(comment, CURRENCIES), { kind: 'none' });
     });
