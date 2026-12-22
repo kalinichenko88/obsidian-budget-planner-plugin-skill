@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { planDigest } from '../skills/budget-planner/scripts/commands/plan-digest.ts';
+import type { Rates } from '../skills/budget-planner/scripts/models/rates.ts';
+import type { Settings } from '../skills/budget-planner/scripts/models/settings.ts';
 import { findMainBlock } from '../skills/budget-planner/scripts/months/find-main-block.ts';
 import { parseBudget } from '../skills/budget-planner/scripts/plugin/parse-budget.ts';
 import { budgetTotals } from '../skills/budget-planner/scripts/totals/budget-totals.ts';
@@ -55,13 +57,18 @@ describe('incomeSummary', () => {
 });
 
 describe('planDigest', () => {
-  const rates = { source: 'nbg', base: 'GEL', date: '2026-12-01', fetchedOn: '2026-12-01', perUnit: { USD: 2.7 } } as const;
+  const rates: Rates = { source: 'nbg', base: 'GEL', date: '2026-12-01', fetchedOn: '2026-12-01', perUnit: { USD: 2.7 } };
+
+  const settings: Settings = { monthNote: 'a', baseCurrency: 'GEL', currencies: {}, rates: { source: 'nbg' }, income: { property: 'total' }, notes: { goals: [], debts: [] } };
+  const base = { sourceBlock: 'x', earlierBlocks: [{ month: '2026-11', code: 'y' }], targetText: 'abc', rates, settings };
 
   test('is equal for equal parts and changes with the target text', () => {
-    const a = planDigest({ sourceBlock: 'x', targetText: 'abc', rates });
+    const a = planDigest(base);
 
     assert.match(a, /^[0-9a-f]{16}$/);
-    assert.equal(a, planDigest({ sourceBlock: 'x', targetText: 'abc', rates }));
-    assert.notEqual(a, planDigest({ sourceBlock: 'x', targetText: 'abd', rates }));
+    assert.equal(a, planDigest(base));
+    assert.notEqual(a, planDigest({ ...base, targetText: 'abd' }));
+    assert.notEqual(a, planDigest({ ...base, earlierBlocks: [{ month: '2026-11', code: 'z' }] }));
+    assert.notEqual(a, planDigest({ ...base, settings: { ...settings, baseCurrency: 'USD' } }));
   });
 });

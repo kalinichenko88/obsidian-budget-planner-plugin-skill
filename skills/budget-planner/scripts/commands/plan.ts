@@ -16,15 +16,16 @@ import { pluginVersionWarning } from '../vault/plugin-version-warning.ts';
 import { planDigest } from './plan-digest.ts';
 import { readNumberProperty } from './read-number-property.ts';
 
-export async function buildPlan(context: CommandContext, month: string, options: { cacheOnly?: boolean } = {}): Promise<Plan> {
+export async function buildPlan(context: CommandContext, month: string, options: { cacheOnly?: boolean; targetText?: string | null } = {}): Promise<Plan> {
   const { root, settings, today, fetchJson } = context;
   const { source, earlier } = findHistory(root, settings, month);
 
   checkBlockShape(source);
 
   const targetPath = monthNotePath(root, settings, month);
-  const exists = existsSync(targetPath);
-  const targetText = exists ? readFileSync(targetPath, 'utf8') : null;
+  // A caller that also edits the note passes the text it read, so both use one read.
+  const targetText = options.targetText !== undefined ? options.targetText : existsSync(targetPath) ? readFileSync(targetPath, 'utf8') : null;
+  const exists = targetText !== null;
   const targetBlock = targetText === null ? null : findMainBlock(targetText);
   const hasRows =
     targetBlock !== null &&
@@ -55,7 +56,15 @@ export async function buildPlan(context: CommandContext, month: string, options:
     rates,
     totals: budgetTotals(toBudget(result.categories, result.rows)),
     notes: { goals: noteList(root, settings.notes.goals), debts: noteList(root, settings.notes.debts) },
-    digest: planDigest({ sourceBlock: source.block.code, targetText, rates }),
+    digest: planDigest({
+      sourceBlock: source.block.code,
+      earlierBlocks: earlier.map((note) => {
+        return { month: note.month, code: note.block.code };
+      }),
+      targetText,
+      rates,
+      settings,
+    }),
   };
 }
 

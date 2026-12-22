@@ -270,7 +270,8 @@ JSON object to stdout and changes no file except `rates.json`:
   `<property>_<code>` partner, when the source note has them;
 - the paths of the goals and debts notes from the settings, each with whether
   it exists;
-- a digest of the source block, the target note and the rates.
+- a digest of the source block, the main blocks of the earlier months, the
+  target note, the rates and the settings.
 
 `node scripts/budget.ts write --expect <digest> --income <amount> [--income-currency <code>] [--month YYYY-MM] [--vault <path>] [--drop <id>]… [--add <id>]… [--replace]`:
 

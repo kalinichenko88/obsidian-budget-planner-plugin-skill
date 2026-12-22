@@ -151,6 +151,24 @@ describe('runWrite', () => {
     await assertRefused(await setup(), { expect: 'wrong' }, /changed after the plan/);
   });
 
+  test('an edit of an earlier month after the plan is refused', async () => {
+    const s = await setup();
+    const earlier = `${s.context.root}/Journal/Monthly/2026-10.md`;
+
+    writeFileSync(earlier, readFileSync(earlier, 'utf8').replace('```budget\n', '```budget\nExtra:\n\t[ ] | Surprise | 999\n'));
+
+    await assertRefused(s, { add: [idOf(s.plan, 'Gym')] }, /changed after the plan/);
+  });
+
+  test('an edit of the target after the plan is refused', async () => {
+    const s = await setup();
+
+    writeFileSync(s.path, readFileSync(s.path, 'utf8').replace('```budget\n', '```budget\nMine:\n\t[ ] | Kept | 1\n'));
+
+    await assertRefused(s, {}, /changed after the plan/);
+    assert.match(readFileSync(s.path, 'utf8'), /Kept/);
+  });
+
   test('a missing target note is refused', async () => {
     const s = await setup();
     const missing = await buildPlan(s.context, '2027-02', { cacheOnly: true });

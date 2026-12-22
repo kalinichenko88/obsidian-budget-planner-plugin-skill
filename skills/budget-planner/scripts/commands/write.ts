@@ -1,8 +1,9 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import type { CommandContext } from '../models/command-context.ts';
 import type { ParsedBudget } from '../models/parsed-budget.ts';
 import type { Summary } from '../models/summary.ts';
+import { monthNotePath } from '../months/month-note-path.ts';
 import { toBudget } from '../carry-over/to-budget.ts';
 import { convertAmount } from '../currency/convert-amount.ts';
 import { readProperty } from '../front-matter/read-property.ts';
@@ -32,7 +33,10 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
   }
 
   // Step 1: the same plan as the person saw, from the saved rates only.
-  const plan = await buildPlan(context, month, { cacheOnly: true });
+  // One read of the note serves the digest, the --replace check and the edit.
+  const notePath = monthNotePath(context.root, context.settings, month);
+  const text = existsSync(notePath) ? readFileSync(notePath, 'utf8') : null;
+  const plan = await buildPlan(context, month, { cacheOnly: true, targetText: text });
 
   if (plan.digest !== expect) {
     throw new Error('the notes or the rates changed after the plan: run plan again');
@@ -41,11 +45,10 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
   // Step 2: the target note.
   const { path } = plan.target;
 
-  if (!plan.target.exists) {
+  if (text === null) {
     throw new Error(`create the note of ${month} from your template first`);
   }
 
-  const text = readFileSync(path, 'utf8');
   const block = findMainBlock(text);
 
   if (block === null) {
