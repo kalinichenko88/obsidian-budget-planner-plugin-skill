@@ -22,7 +22,8 @@ const SHOWN_LENGTH = 40;
 
 // The plugin's regex opens a block anywhere in a line and closes it at the next ``` that starts a line.
 // An indented or a missing closing fence then runs the block on, over the text after it, to the fence of
-// another block. The plugin's format holds only rows and categories, so any other line shows such a run.
+// another block. The check refuses any line that is not a row or a category, though the plugin skips such
+// a line: in a run-on block, such a line is the person's text that `write` would replace.
 function checkBlockLines(path: string, text: string, block: MainBlock): void {
   const opensLine = block.start === 0 || text[block.start - 1] === '\n';
   // More backticks may follow: CommonMark lets a closing fence be longer than the opening one.
