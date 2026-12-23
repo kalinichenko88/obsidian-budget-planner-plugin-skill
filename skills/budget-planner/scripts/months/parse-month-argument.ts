@@ -1,8 +1,9 @@
 import { addMonths } from './add-months.ts';
 import { checkMonth } from './check-month.ts';
+import { localDate } from './local-date.ts';
 
 export function parseMonthArgument(value: string | undefined, today: Date): string {
-  const current = currentMonth(today);
+  const current = localDate(today).slice(0, 7);
 
   if (value === undefined) {
     return addMonths(current, 1);
@@ -15,8 +16,4 @@ export function parseMonthArgument(value: string | undefined, today: Date): stri
   }
 
   return value;
-}
-
-function currentMonth(today: Date): string {
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 }

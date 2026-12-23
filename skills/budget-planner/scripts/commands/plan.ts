@@ -17,7 +17,7 @@ import { planDigest } from './plan-digest.ts';
 import { readNumberProperty } from './read-number-property.ts';
 
 export async function buildPlan(context: CommandContext, month: string, options: { cacheOnly?: boolean; targetText?: string | null } = {}): Promise<Plan> {
-  const { root, settings, today, fetchJson } = context;
+  const { root, settings } = context;
   const { source, earlier } = findHistory(root, settings, month);
 
   checkBlockShape(source);
@@ -32,7 +32,7 @@ export async function buildPlan(context: CommandContext, month: string, options:
     [...parseBudget(targetBlock.code).rows.values()].some((list) => {
       return list.length > 0;
     });
-  const { rates, warnings: rateWarnings } = await getRates({ root, settings, today, fetchJson, cacheOnly: options.cacheOnly });
+  const { rates, warnings: rateWarnings } = await getRates({ ...context, cacheOnly: options.cacheOnly });
   const result = carryOver({ source, earlier, settings, rates });
   const versionWarning = pluginVersionWarning(root);
   const warnings = [...(versionWarning === null ? [] : [versionWarning]), ...rateWarnings, ...result.warnings];

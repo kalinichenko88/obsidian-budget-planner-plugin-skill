@@ -8,17 +8,9 @@ import { openVault } from '../skills/budget-planner/scripts/vault/open-vault.ts'
 import { pluginVersionWarning } from '../skills/budget-planner/scripts/vault/plugin-version-warning.ts';
 import { readSettings } from '../skills/budget-planner/scripts/vault/read-settings.ts';
 import { copyVault } from './helpers/copy-vault.ts';
+import { withSettings } from './helpers/with-settings.ts';
 
 const FIXTURE = resolve(import.meta.dirname, 'fixtures/vault');
-
-function withSettings(override: Record<string, unknown>): string {
-  const root = copyVault();
-  const file = join(root, '.budget-planner/settings.json');
-
-  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), ...override }));
-
-  return root;
-}
 
 describe('openVault', () => {
   test('returns the absolute root of a vault', () => {

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { localDate } from '../skills/budget-planner/scripts/months/local-date.ts';
 import { copyVault } from './helpers/copy-vault.ts';
 
 const BUDGET = new URL('../skills/budget-planner/scripts/budget.ts', import.meta.url).pathname;
@@ -24,10 +25,6 @@ function cli(root: string, ...args: string[]) {
   writeFileSync(join(dir, 'rates.json'), JSON.stringify(rates));
 
   return spawnSync(process.execPath, [BUDGET, ...args, '--vault', root], { encoding: 'utf8' });
-}
-
-function localDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 // The script refuses a past month: 2027-01, or the current month once 2027-01 is past.
@@ -98,13 +95,6 @@ describe('the command line', () => {
 
     assert.equal(run.status, 1);
     assert.match(run.stderr, /^error: .*the skill does not change past months\n$/);
-  });
-
-  test('convert with an unknown code', () => {
-    const run = cli(copyVault(), 'convert', '100', 'XYZ');
-
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /^error: no rate for XYZ\n$/);
   });
 
   test('convert prints JSON', () => {

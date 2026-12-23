@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
@@ -9,6 +9,7 @@ import { findMainBlock } from '../skills/budget-planner/scripts/months/find-main
 import { parseMonthArgument } from '../skills/budget-planner/scripts/months/parse-month-argument.ts';
 import { readSettings } from '../skills/budget-planner/scripts/vault/read-settings.ts';
 import { copyVault } from './helpers/copy-vault.ts';
+import { withSettings } from './helpers/with-settings.ts';
 
 describe('addMonths', () => {
   test('crosses the year both ways', () => {
@@ -102,10 +103,7 @@ describe('findHistory', () => {
 
     rmSync(from, { recursive: true });
 
-    const settingsFile = join(root, '.budget-planner/settings.json');
-    const raw: unknown = JSON.parse(readFileSync(settingsFile, 'utf8'));
-
-    writeFileSync(settingsFile, JSON.stringify({ ...Object(raw), monthNote: 'Журнал/Monthly {YYYY}-{MM}.md' }));
+    withSettings({ monthNote: 'Журнал/Monthly {YYYY}-{MM}.md' }, root);
 
     const history = findHistory(root, readSettings(root), '2027-01');
 

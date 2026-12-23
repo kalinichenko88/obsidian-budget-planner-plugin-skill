@@ -1,17 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { FetchJson } from '../models/fetch-json.ts';
+import type { CommandContext } from '../models/command-context.ts';
 import type { Rates } from '../models/rates.ts';
-import type { Settings } from '../models/settings.ts';
+import { localDate } from '../months/local-date.ts';
 
-export type GetRatesOptions = {
-  root: string;
-  settings: Settings;
-  today: Date;
-  fetchJson: FetchJson;
-  cacheOnly?: boolean;
-};
+export type GetRatesOptions = CommandContext & { cacheOnly?: boolean };
 
 export async function getRates(options: GetRatesOptions): Promise<{ rates: Rates; warnings: string[] }> {
   const { root, settings, today, fetchJson, cacheOnly } = options;
@@ -59,13 +53,6 @@ export async function getRates(options: GetRatesOptions): Promise<{ rates: Rates
 }
 
 const NBG_URL = 'https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/';
-
-function localDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${date.getFullYear()}-${month}-${day}`;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

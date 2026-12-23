@@ -72,15 +72,20 @@ Do this step when the vault has no `.budget-planner/settings.json`. Each
 command then fails with `error: no settings: <path>`.
 
 1. Find the notes that hold a `budget` code block. From their paths, propose
-   the `monthNote` pattern, as `Journal/Monthly/{YYYY}-{MM}.md`.
+   the `monthNote` pattern, as `Journal/Monthly/{YYYY}-{MM}.md`. It is the
+   path from the vault root, with `{YYYY}` and `{MM}`.
 2. Ask for the base currency of the budget. The only rate source now is
    `nbg`, the National Bank of Georgia, and it needs the base currency
    `GEL`. For another base currency, tell the person that the skill does not
    support it yet, and stop.
 3. Ask for each other currency that the comments of the rows use, and the
-   marks that find it, as `$` and `usd` for `USD`.
-4. Ask for the income property of the month note. The default is `total`.
-5. Find candidate notes about goals and debts by their names and tags.
+   marks that find it in a comment, as `$` and `usd` for `USD`. The case of a
+   mark does not matter.
+4. Ask for the income property of the month note: the front matter property
+   that holds the income of the month in the base currency. The default is
+   `total`.
+5. Find candidate notes about goals and debts by their names and tags. Their
+   paths are from the vault root.
 6. Show each path and each value, and ask the person to confirm each one.
    Then write the file in this shape:
 
@@ -94,17 +99,6 @@ command then fails with `error: no settings: <path>`.
   "notes": { "goals": [], "debts": [] }
 }
 ```
-
-- `monthNote`: the path of a month note from the vault root, with `{YYYY}`
-  and `{MM}`.
-- `baseCurrency`: the currency of the budget, `GEL`.
-- `currencies`: for each currency code, the marks that find it in a comment.
-  The case of a mark does not matter.
-- `rates.source`: `nbg`.
-- `income.property`: the front matter property that holds the income of the
-  month in the base currency.
-- `notes.goals`, `notes.debts`: the paths of the notes about goals and debts,
-  from the vault root.
 
 The script checks the settings on each run. An error names the key: correct
 it with the person.

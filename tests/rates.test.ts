@@ -8,6 +8,7 @@ import type { FetchJson } from '../skills/budget-planner/scripts/models/fetch-js
 import type { Rates } from '../skills/budget-planner/scripts/models/rates.ts';
 import { readSettings } from '../skills/budget-planner/scripts/vault/read-settings.ts';
 import { copyVault } from './helpers/copy-vault.ts';
+import { withSettings } from './helpers/with-settings.ts';
 
 const NBG: unknown = JSON.parse(readFileSync(new URL('fixtures/nbg.json', import.meta.url), 'utf8'));
 const TODAY = new Date(2026, 11, 23, 12);
@@ -39,17 +40,7 @@ function saveRates(root: string, rates: Rates): void {
 }
 
 function withoutEur(): unknown {
-  const copy: unknown = JSON.parse(JSON.stringify(NBG));
-
-  if (!Array.isArray(copy)) {
-    throw new Error('fixture is not a list');
-  }
-
-  copy[0].currencies = copy[0].currencies.filter((entry: { code: string }) => {
-    return entry.code !== 'EUR';
-  });
-
-  return copy;
+  return JSON.parse(JSON.stringify(NBG).replace('"code":"EUR"', '"code":"XXX"'));
 }
 
 describe('getRates', () => {
@@ -156,12 +147,7 @@ describe('getRates', () => {
 
   test('the base currency in the settings needs no rate', async () => {
     const root = copyVault();
-    const file = join(root, '.budget-planner/settings.json');
-    const settings: unknown = JSON.parse(readFileSync(file, 'utf8'));
-
-    assert.ok(typeof settings === 'object' && settings !== null && 'currencies' in settings);
-    Object.assign(settings.currencies as object, { GEL: ['₾'] });
-    writeFileSync(file, JSON.stringify(settings));
+    withSettings({ currencies: { ...readSettings(root).currencies, GEL: ['₾'] } }, root);
 
     const { rates, warnings } = await getRates({
       root,

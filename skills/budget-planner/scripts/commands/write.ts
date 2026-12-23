@@ -11,7 +11,6 @@ import { setProperty } from '../front-matter/set-property.ts';
 import { findMainBlock } from '../months/find-main-block.ts';
 import { formatBudget } from '../plugin/format-budget.ts';
 import { parseBudget } from '../plugin/parse-budget.ts';
-import { budgetTotals } from '../totals/budget-totals.ts';
 import { buildPlan } from './plan.ts';
 import { runSummary } from './summary.ts';
 
@@ -42,9 +41,6 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
     throw new Error('the notes or the rates changed after the plan: run plan again');
   }
 
-  // Step 2: the target note.
-  const { path } = plan.target;
-
   if (text === null) {
     throw new Error(`create the note of ${month} from your template first`);
   }
@@ -52,14 +48,13 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
   const block = findMainBlock(text);
 
   if (block === null) {
-    throw new Error(`add an empty budget block to ${path}`);
+    throw new Error(`add an empty budget block to ${notePath}`);
   }
 
   if (plan.target.hasRows && !replace) {
     throw new Error(`the budget of ${month} has rows: ask the person, then pass --replace`);
   }
 
-  // Step 3: the ids.
   const rowIds = new Set(
     plan.rows.map((row) => {
       return row.id;
@@ -83,7 +78,6 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
     }
   }
 
-  // Step 4: the new block.
   const budget = toBudget(
     plan.categories,
     plan.rows.filter((row) => {
@@ -97,7 +91,6 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
   const formatted = formatBudget(budget).replace(/\n/g, eol);
   let next = text.slice(0, block.start) + formatted + text.slice(block.end);
 
-  // Step 5: the income properties.
   const { settings } = context;
   const baseIncome = convertAmount(income, incomeCurrency, plan.rates);
   const property = settings.income.property;
@@ -112,11 +105,9 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
     next = setProperty(next, name, income);
   }
 
-  // Step 6: the self-check.
   selfCheck(next, budget, written);
 
-  // Step 7.
-  writeFileSync(path, next);
+  writeFileSync(notePath, next);
 
   return runSummary(context, month);
 }
@@ -125,7 +116,7 @@ function selfCheck(text: string, budget: ParsedBudget, written: Record<string, n
   const block = findMainBlock(text);
   const parsed = block === null ? null : parseBudget(block.code);
 
-  if (parsed === null || !sameBudget(parsed, budget)) {
+  if (parsed === null || shape(parsed) !== shape(budget)) {
     throw new Error('self-check failed: nothing written');
   }
 
@@ -136,35 +127,14 @@ function selfCheck(text: string, budget: ParsedBudget, written: Record<string, n
   }
 }
 
-function sameBudget(a: ParsedBudget, b: ParsedBudget): boolean {
-  const left = [...a.categories];
-  const right = [...b.categories];
+function shape(budget: ParsedBudget): string {
+  const categories = [...budget.categories].map(([id, name]) => {
+    const rows = (budget.rows.get(id) ?? []).map((row) => {
+      return [row.name, row.amount, row.comment, row.checked];
+    });
 
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  const sameRows = left.every(([leftId, leftName], index) => {
-    const [rightId, rightName] = right[index] ?? ['', ''];
-    const leftRows = a.rows.get(leftId) ?? [];
-    const rightRows = b.rows.get(rightId) ?? [];
-
-    return (
-      leftName === rightName &&
-      leftRows.length === rightRows.length &&
-      leftRows.every((row, i) => {
-        const other = rightRows[i];
-
-        return (
-          other !== undefined &&
-          row.name === other.name &&
-          row.amount === other.amount &&
-          row.comment === other.comment &&
-          row.checked === other.checked
-        );
-      })
-    );
+    return [name, rows];
   });
 
-  return sameRows && JSON.stringify(budgetTotals(a)) === JSON.stringify(budgetTotals(b));
+  return JSON.stringify(categories);
 }
