@@ -31,13 +31,21 @@ describe('parseMonthArgument', () => {
   });
 
   test('refuses a past month', () => {
-    assert.throws(() => parseMonthArgument('2026-11', today), /the skill does not change past months/);
+    assert.throws(() => {
+      return parseMonthArgument('2026-11', today);
+    }, /the skill does not change past months/);
   });
 
   test('refuses a bad month and names it', () => {
-    assert.throws(() => parseMonthArgument('2026-13', today), /2026-13/);
-    assert.throws(() => parseMonthArgument('2026-00', today), /2026-00/);
-    assert.throws(() => parseMonthArgument('next', today), /next/);
+    assert.throws(() => {
+      return parseMonthArgument('2026-13', today);
+    }, /2026-13/);
+    assert.throws(() => {
+      return parseMonthArgument('2026-00', today);
+    }, /2026-00/);
+    assert.throws(() => {
+      return parseMonthArgument('next', today);
+    }, /next/);
   });
 });
 
@@ -78,7 +86,9 @@ describe('findHistory', () => {
     assert.equal(history.source.block.code.startsWith('Fixed:'), true);
     assert.equal(history.source.budget.categories.size, 3);
     assert.deepEqual(
-      history.earlier.map((note) => note.month),
+      history.earlier.map((note) => {
+        return note.month;
+      }),
       ['2026-10', '2026-09', '2026-08'],
     );
   });
@@ -108,7 +118,9 @@ describe('findHistory', () => {
     const history = findHistory(root, readSettings(root), '2027-01');
 
     assert.deepEqual(
-      [history.source, ...history.earlier].map((note) => note.month),
+      [history.source, ...history.earlier].map((note) => {
+        return note.month;
+      }),
       ['2026-12', '2026-10', '2026-09', '2026-08'],
     );
   });
@@ -119,7 +131,9 @@ describe('findHistory', () => {
     rmSync(join(root, 'Journal'), { recursive: true });
 
     assert.throws(
-      () => findHistory(root, readSettings(root), '2027-01'),
+      () => {
+        return findHistory(root, readSettings(root), '2027-01');
+      },
       /no month with a budget in the 24 months before 2027-01/,
     );
   });

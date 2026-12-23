@@ -5,8 +5,6 @@ import type { CommandContext } from '../models/command-context.ts';
 import type { Rates } from '../models/rates.ts';
 import { localDate } from '../months/local-date.ts';
 
-export type GetRatesOptions = CommandContext & { cacheOnly?: boolean };
-
 export async function getRates(options: GetRatesOptions): Promise<{ rates: Rates; warnings: string[] }> {
   const { root, settings, today, fetchJson, cacheOnly } = options;
   const file = join(root, '.budget-planner/rates.json');
@@ -36,13 +34,10 @@ export async function getRates(options: GetRatesOptions): Promise<{ rates: Rates
     return { rates: usable, warnings: [] };
   }
 
+  let rates: Rates;
+
   try {
-    const rates = readAnswer(await fetchJson(NBG_URL), codes, fetchedOn);
-
-    mkdirSync(join(root, '.budget-planner'), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(rates, null, 2)}\n`);
-
-    return { rates, warnings: [] };
+    rates = readAnswer(await fetchJson(NBG_URL), codes, fetchedOn);
   } catch {
     if (!usable) {
       throw new Error('no rates: allow the network for nbg.gov.ge, then run again');
@@ -50,7 +45,15 @@ export async function getRates(options: GetRatesOptions): Promise<{ rates: Rates
 
     return { rates: usable, warnings: [`NBG did not answer: rates of ${usable.date} from rates.json`] };
   }
+
+  // Outside the try: `write` reads this file, so a failed save is an error of its own.
+  mkdirSync(join(root, '.budget-planner'), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(rates, null, 2)}\n`);
+
+  return { rates, warnings: [] };
 }
+
+export type GetRatesOptions = CommandContext & { cacheOnly?: boolean };
 
 const NBG_URL = 'https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/';
 

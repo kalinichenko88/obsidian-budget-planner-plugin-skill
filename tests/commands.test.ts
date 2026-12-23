@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
 import { runConvert } from '../skills/budget-planner/scripts/commands/convert.ts';
@@ -8,13 +9,19 @@ import { runSummary } from '../skills/budget-planner/scripts/commands/summary.ts
 import type { CommandContext } from '../skills/budget-planner/scripts/models/command-context.ts';
 import { readSettings } from '../skills/budget-planner/scripts/vault/read-settings.ts';
 import { copyVault } from './helpers/copy-vault.ts';
-
-const NBG: unknown = JSON.parse(readFileSync(new URL('fixtures/nbg.json', import.meta.url), 'utf8'));
+import { nbg } from './helpers/nbg.ts';
 
 function setup(): CommandContext {
   const root = copyVault();
 
-  return { root, settings: readSettings(root), today: new Date(2026, 11, 20), fetchJson: async () => NBG };
+  return {
+    root,
+    settings: readSettings(root),
+    today: new Date(2026, 11, 20),
+    fetchJson: async () => {
+      return nbg;
+    },
+  };
 }
 
 describe('buildPlan', () => {
@@ -48,7 +55,9 @@ describe('runSummary', () => {
   });
 
   test('a month without a block is an error that names the path', () => {
-    assert.throws(() => runSummary(setup(), '2030-01'), /2030-01\.md/);
+    assert.throws(() => {
+      return runSummary(setup(), '2030-01');
+    }, /2030-01\.md/);
   });
 });
 
@@ -56,10 +65,31 @@ describe('runConvert', () => {
   test('converts at the rate of the run day', async () => {
     const out = await runConvert(setup(), 100, 'EUR');
 
-    assert.deepEqual(out, { amount: 100, code: 'EUR', base: 'GEL', result: 277, rate: 2.766, date: '2026-12-23' });
+    assert.deepEqual(out, { amount: 100, code: 'EUR', base: 'GEL', result: 277, rate: 2.766, date: '2026-12-23', warnings: [] });
   });
 
   test('refuses a code without a rate', async () => {
     await assert.rejects(runConvert(setup(), 100, 'XYZ'), /no rate for XYZ/);
+  });
+
+  test('gives the warning of older saved rates when NBG does not answer', async () => {
+    const context = setup();
+    const old = { source: 'nbg', base: 'GEL', date: '2026-12-15', fetchedOn: '2026-12-15', perUnit: { USD: 2.6, EUR: 2.8 } };
+
+    writeFileSync(join(context.root, '.budget-planner/rates.json'), JSON.stringify(old));
+
+    const out = await runConvert(
+      {
+        ...context,
+        fetchJson: async () => {
+          throw new Error('offline');
+        },
+      },
+      100,
+      'EUR',
+    );
+
+    assert.equal(out.result, 280);
+    assert.deepEqual(out.warnings, ['NBG did not answer: rates of 2026-12-15 from rates.json']);
   });
 });

@@ -10,27 +10,31 @@ import { readSettings } from '../skills/budget-planner/scripts/vault/read-settin
 import { copyVault } from './helpers/copy-vault.ts';
 import { withSettings } from './helpers/with-settings.ts';
 
-const FIXTURE = resolve(import.meta.dirname, 'fixtures/vault');
+const fixture = resolve(import.meta.dirname, 'fixtures/vault');
 
 describe('openVault', () => {
   test('returns the absolute root of a vault', () => {
-    assert.equal(openVault(FIXTURE), FIXTURE);
+    assert.equal(openVault(fixture), fixture);
   });
 
   test('rejects a folder without .obsidian', () => {
-    assert.throws(() => openVault(tmpdir()), /not a vault/);
+    assert.throws(() => {
+      return openVault(tmpdir());
+    }, /not a vault/);
   });
 });
 
 describe('readSettings', () => {
   test('reads the fixture', () => {
-    const expected = JSON.parse(readFileSync(join(FIXTURE, '.budget-planner/settings.json'), 'utf8'));
+    const expected = JSON.parse(readFileSync(join(fixture, '.budget-planner/settings.json'), 'utf8'));
 
-    assert.deepEqual(readSettings(FIXTURE), expected);
+    assert.deepEqual(readSettings(fixture), expected);
   });
 
   test('throws when the file is missing', () => {
-    assert.throws(() => readSettings(tmpdir()), /no settings: .*settings\.json/);
+    assert.throws(() => {
+      return readSettings(tmpdir());
+    }, /no settings: .*settings\.json/);
   });
 
   const bad: [string, Record<string, unknown>, RegExp][] = [
@@ -47,14 +51,16 @@ describe('readSettings', () => {
 
   for (const [name, override, pattern] of bad) {
     test(`rejects: ${name}`, () => {
-      assert.throws(() => readSettings(withSettings(override)), pattern);
+      assert.throws(() => {
+        return readSettings(withSettings(override));
+      }, pattern);
     });
   }
 });
 
 describe('pluginVersionWarning', () => {
   test('is null for the expected version', () => {
-    assert.equal(pluginVersionWarning(FIXTURE), null);
+    assert.equal(pluginVersionWarning(fixture), null);
   });
 
   test('names both versions on a mismatch', () => {
@@ -80,7 +86,7 @@ describe('pluginVersionWarning', () => {
 
     const copy = await import(join(scripts, 'vault/plugin-version-warning.ts'));
 
-    assert.equal(copy.pluginVersionWarning(FIXTURE), null);
+    assert.equal(copy.pluginVersionWarning(fixture), null);
   });
 
   test('says when the plugin is not installed', () => {

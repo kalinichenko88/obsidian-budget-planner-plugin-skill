@@ -1,28 +1,19 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
 import type { CommandContext } from '../models/command-context.ts';
 import type { ParsedBudget } from '../models/parsed-budget.ts';
 import type { Summary } from '../models/summary.ts';
-import { monthNotePath } from '../months/month-note-path.ts';
+import type { WriteInput } from '../models/write-input.ts';
 import { toBudget } from '../carry-over/to-budget.ts';
 import { convertAmount } from '../currency/convert-amount.ts';
 import { readProperty } from '../front-matter/read-property.ts';
 import { setProperty } from '../front-matter/set-property.ts';
 import { findMainBlock } from '../months/find-main-block.ts';
+import { readMonthNote } from '../months/read-month-note.ts';
 import { formatBudget } from '../plugin/format-budget.ts';
 import { parseBudget } from '../plugin/parse-budget.ts';
 import { buildPlan } from './plan.ts';
 import { runSummary } from './summary.ts';
-
-export type WriteInput = {
-  month: string;
-  expect: string;
-  income: number;
-  incomeCurrency: string;
-  drop: string[];
-  add: string[];
-  replace: boolean;
-};
 
 export async function runWrite(context: CommandContext, input: WriteInput): Promise<Summary> {
   const { month, expect, income, incomeCurrency, drop, add, replace } = input;
@@ -33,9 +24,9 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
 
   // Step 1: the same plan as the person saw, from the saved rates only.
   // One read of the note serves the digest, the --replace check and the edit.
-  const notePath = monthNotePath(context.root, context.settings, month);
-  const text = existsSync(notePath) ? readFileSync(notePath, 'utf8') : null;
-  const plan = await buildPlan(context, month, { cacheOnly: true, targetText: text });
+  const note = readMonthNote(context.root, context.settings, month);
+  const { path: notePath, text, block } = note;
+  const plan = await buildPlan(context, month, { cacheOnly: true, targetNote: note });
 
   if (plan.digest !== expect) {
     throw new Error('the notes or the rates changed after the plan: run plan again');
@@ -44,8 +35,6 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
   if (text === null) {
     throw new Error(`create the note of ${month} from your template first`);
   }
-
-  const block = findMainBlock(text);
 
   if (block === null) {
     throw new Error(`add an empty budget block to ${notePath}`);

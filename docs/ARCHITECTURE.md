@@ -26,19 +26,22 @@ In `skills/budget-planner/scripts/`:
 - `commands/`: one file for each command (`plan`, `write`, `summary`,
   `convert`), the digest that `write` compares with the plan, and the read of
   a number property of a note.
-- `plugin/`: the port of the plugin's parse rules, one file for each file of
-  the plugin. `source.json` records the plugin's version, commit and the blob
-  SHA of each copied file.
+- `plugin/`: the port of the plugin's parse rules, one file for each of the
+  5 TypeScript files of the plugin that `source.json` lists. `source.json`
+  records the plugin's version, its commit and the blob SHA of each of its 7
+  files. The other 2 are the Svelte files of the footers: `plugin/` holds no
+  copy of them, and `totals/budget-totals.ts` holds their totals rules.
 - `models/`: the types that two files or more use, one type for each file.
-- The rule modules, one folder for each area:
+- The rule folders, one folder for each area:
   - `vault/`: open a vault, read and check the settings, compare the
     plugin's version;
-  - `months/`: the month argument, the path of a month note, the main block,
-    and the source and earlier months;
+  - `months/`: the month argument, the path of a month note, the read of a
+    month note with its main block, and the source and earlier months;
   - `carry-over/`: the key of a row, the new and missing rows, the warnings,
     and the new block;
   - `currency/`: the rates from the National Bank of Georgia and
-    `rates.json`, an amount in a comment, and the conversion;
+    `rates.json`, the rate of a code, an amount in a comment, and the
+    conversion;
   - `totals/`: the totals as the plugin's footer counts them, and the share
     of each category in the income;
   - `front-matter/`: read and set a property of a note.
@@ -73,8 +76,10 @@ calls.
 - **I-1.** The skill folder imports no package: each import is a relative
   path or a `node:` module.
   Check: grep `from ['"]([^.n]|n[^o]|no[^d]|nod[^e]|node[^:])` in `skills/`.
+  ADR: 0001.
 - **I-2.** The skill folder holds no test.
   Check: grep `node:test` in `skills/`.
+  ADR: 0001.
 - **I-3.** The repository holds no personal data: test data and examples are
   made up.
 - **I-4.** No code file in `skills/` or `tests/` has more than 150 lines.
@@ -95,3 +100,4 @@ of one type for each file.
 
 - [0001 Script runtime: TypeScript run by Node with no build step](adr/0001-script-runtime.md)
 - [0002 Parse rules: a port of the plugin's rules, not a dependency](adr/0002-parse-rules.md)
+- [0003 Settings and state: in each vault, in `.budget-planner/`](adr/0003-settings-and-state.md)

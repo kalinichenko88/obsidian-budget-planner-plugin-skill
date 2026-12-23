@@ -1,10 +1,11 @@
-import type { CommentAmount } from '../models/comment-amount.ts';
 import type { Settings } from '../models/settings.ts';
 
 export function readCommentAmount(comment: string, currencies: Settings['currencies']): CommentAmount {
   const text = comment.trimStart();
   const marks = Object.entries(currencies).flatMap(([code, list]) => {
-    return list.map((mark) => ({ code, mark: mark.toLowerCase() }));
+    return list.map((mark) => {
+      return { code, mark: mark.toLowerCase() };
+    });
   });
   const lower = text.toLowerCase();
   const prefixes = marks
@@ -45,6 +46,8 @@ export function readCommentAmount(comment: string, currencies: Settings['currenc
 
   return PLAIN_AMOUNT.test(group[0]) ? amountOf(group[0], suffix.code) : AMBIGUOUS;
 }
+
+export type CommentAmount = { kind: 'none' } | { kind: 'amount'; amount: number; code: string } | { kind: 'ambiguous' };
 
 const AMOUNT = /^\d+(\.\d+)?/;
 const PLAIN_AMOUNT = /^\d+(\.\d+)?$/;

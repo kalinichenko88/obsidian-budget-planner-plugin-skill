@@ -18,9 +18,10 @@ and ask the person.
 - Do no arithmetic. Each number that you show or write comes from the person
   or from the output of the script. When you need a number that the script
   did not print, run the script.
-- Never change the key of a row or a flag of the script. You can point out
-  two names that look like the same row with a typo, as a new row
-  `Grocries` and a missing row `Groceries`. The person decides.
+- Never change the key of a row, or which rows the script gives as new or
+  missing. You can point out two names that look like the same row with a
+  typo, as a new row `Grocries` and a missing row `Groceries`. The person
+  decides.
 - Write no file other than `.budget-planner/settings.json`, except in the
   discussion (step 7). The script writes the month note.
 - Never change the note of a past month, and never tick a row as paid.
@@ -36,8 +37,10 @@ folder of this `SKILL.md` in its place yourself.
 
 The script takes the vault from the working folder. A vault is a folder that
 holds `.obsidian/`. When the working folder is not the vault, add
-`--vault "<path of the vault>"` to the command. Run each command as it is
-written here, with no `cd` before it and no pipe after it.
+`--vault "<absolute path of the vault>"` to the command. The path must be
+absolute, with no `~`: in quotes, `~` stays as it is, and the script stops
+with `not a vault`. Run each command as it is written here, with no `cd`
+before it and no pipe after it.
 
 ```sh
 node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" plan [--month YYYY-MM]
@@ -100,8 +103,10 @@ command then fails with `error: no settings: <path>`.
 }
 ```
 
-The script checks the settings on each run. An error names the key: correct
-it with the person.
+The script checks the settings on each run. A missing key, a wrong type or
+value, or a path outside the vault stops it with an error that names the key:
+correct it with the person. A JSON syntax error names no key: it comes as the
+message of the JSON parser.
 
 ### 3. Plan
 
@@ -114,7 +119,7 @@ Run `plan`. Its output:
 | `earlierMonths` | The months before the source that the flags compare with. |
 | `rows` | The rows of the new block, in order. Each has `id`, `category`, `name`, `amount`, `comment`, and `converted`: `null`, or for a row in another currency `from` (the original amount), `code` and `rate`. |
 | `newRowIds` | The ids of the new rows: rows that no earlier month has. Maybe a one-off cost. |
-| `missingRows` | Rows that at least 2 earlier months have and the source does not. Maybe forgotten. Each has the fields of a row, with the `category` of `lastMonth`, the latest month that has it. Its `amount` is converted again at the rate of the day. An added row goes to the end of the category of that name, or into a new category with that name at the end of the block. |
+| `missingRows` | Rows that at least 2 earlier months have and the source does not. Maybe forgotten. Each has the fields of a row, with the `category` of `lastMonth`, the latest month that has it. When its comment starts with an amount and a mark, as `$50` or `120 euro`, its `amount` is converted again at the rate of the day. Every other missing row keeps its amount. An added row goes to the end of the category of that name, or into a new category with that name at the end of the block. |
 | `warnings` | The warnings, each as a sentence. |
 | `rates` | The rates: `date`, `source`, `base`, and `perUnit` (the base units for one unit of each currency). |
 | `totals` | The total of each category (`categories`, each with `name`, `total` and `display`), and the grand total (`total`, `display`). They cover `rows` only, before a drop or an add. |
@@ -144,7 +149,7 @@ Ask in one message:
 - for each new row: keep it or drop it;
 - for each missing row: add it or skip it.
 
-When `target.hasRows` is `true`, the person edited the target block. In the
+When `target.hasRows` is `true`, the target block already has rows. In the
 same message, show how its rows in the note at `target.path` differ from
 `rows`, and ask whether to replace them.
 
@@ -158,7 +163,8 @@ node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" write --month <target.month> --expe
 
 - `--income`: the amount as digits, with an optional `.` and decimals, as
   `1500` or `1500.50`. No group separator: when the form of the amount is not
-  clear, ask the person.
+  clear, ask the person. The income in the base currency is rounded to a
+  whole number: `--income 1500.50` in the base currency writes `1501`.
 - `--income-currency`: only for an income that is not in the base currency.
 - `--drop`: the id of each row of `rows` that the person drops, as a new
   row. `--add`: the id of each missing row that the person adds. Give the
@@ -169,8 +175,9 @@ node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" write --month <target.month> --expe
 
 `write` makes no network request: it uses the rates that `plan` saved. It
 writes the block into the target note and the income into the income
-property. For an income in another currency, it also writes the original
-amount into `<property>_<code>`, as `total_eur`. It prints the same output as
+property, in the base currency and rounded to a whole number. For an income
+in another currency, it also writes the original amount, not rounded, into
+`<property>_<code>`, as `total_eur`. It prints the same output as
 `summary`, so do not run `summary` after it.
 
 ### 6. Summary and advice
@@ -205,10 +212,12 @@ month.
   of the cells does not matter.
 - For an amount that the person gives in another currency, run
   `node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" convert <amount> <code>`.
-  Write its `result` as the amount. Start the comment with the original
-  amount and its mark, as `$50`, so that the next month converts it again.
-  The output of `convert` has `amount`, `code`, `base`, `result`, `rate` and
-  `date`.
+  Show each of its `warnings` to the person before you use the result: as
+  `NBG did not answer: …`, a warning can say that the rates are older saved
+  rates. Write its `result` as the amount. Start the comment with the
+  original amount and its mark, as `$50`, so that the next month converts it
+  again. The output of `convert` has `amount`, `code`, `base`, `result`,
+  `rate`, `date` and `warnings`.
 - After each change, run
   `node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" summary --month <month>`,
   and show its numbers. `<month>` is the month of the discussion:
@@ -220,7 +229,7 @@ month.
 | --- | --- |
 | `no settings: <path>` | Do the setup (step 2). |
 | A key of the settings, as `monthNote: …` | Correct the settings with the person. |
-| `no rates: allow the network for nbg.gov.ge, then run again` | Ask the person to allow the network for `nbg.gov.ge` in the agent's sandbox. Then run `plan` again. |
+| `no rates: allow the network for nbg.gov.ge, then run again` | Ask the person to allow the network for `nbg.gov.ge` in the agent's sandbox. Then run the same command again. |
 | `the notes or the rates changed after the plan: run plan again` | Run `plan` again, show what changed, and ask again. |
 | `create the note of <month> from your template first` | Ask the person to create the note from their template. Then run `plan` again. |
 | `add an empty budget block to <path>` | Ask the person to add an empty `budget` block to the note, and to their note template. Then run `plan` again. |
@@ -229,3 +238,4 @@ month.
 | `no month with a budget in the 24 months before <month>` | Tell the person that the skill needs a month note with rows in its first `budget` block. |
 | `<path>: the note has no budget block` (from `summary`) | Tell the person that the month has no budget yet. For a month that is not past, build it with steps 3 to 5. |
 | `self-check failed: nothing written` | Tell the person that the script wrote nothing. Do not edit the note yourself. |
+| Any other error, as `not a vault: …` or a JSON syntax error in the settings | Show it to the person as it is, and change nothing. |

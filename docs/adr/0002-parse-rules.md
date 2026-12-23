@@ -31,7 +31,12 @@ We will port the plugin's rules by hand and change only these points:
 - a row also keeps `rawAmount`, the trimmed amount cell;
 - the types come from `models/parsed-budget.ts`, not from `svelte/store`;
 - the block regex is wrapped in `budgetBlockRegex()`, so each call returns a
-  new regex with `lastIndex` 0.
+  new regex with `lastIndex` 0;
+- the `moneyFormatter` const is wrapped in the function `formatMoney()`;
+- `split-row-cells.ts` moves its constants, and `format-budget.ts` its type
+  `Line`, below the export;
+- `parse-budget.ts` and `format-budget.ts` put the body of each one-line `if`
+  of the plugin in braces, on its own line.
 
 Every other rule stays as it is, also the behaviour of plugin issues #57 and
 #58. `scripts/plugin/source.json` records the repository, the version, the

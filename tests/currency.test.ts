@@ -61,6 +61,8 @@ describe('convertAmount', () => {
   });
 
   test('throws for a code without a rate', () => {
-    assert.throws(() => convertAmount(1, 'CHF', RATES), /no rate for CHF/);
+    assert.throws(() => {
+      return convertAmount(1, 'CHF', RATES);
+    }, /no rate for CHF/);
   });
 });

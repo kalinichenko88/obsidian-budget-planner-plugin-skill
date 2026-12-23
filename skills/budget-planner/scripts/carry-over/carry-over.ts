@@ -6,19 +6,10 @@ import type { PlanRow } from '../models/plan-row.ts';
 import type { Rates } from '../models/rates.ts';
 import type { Settings } from '../models/settings.ts';
 import { convertAmount } from '../currency/convert-amount.ts';
+import { rateOf } from '../currency/rate-of.ts';
 import { readCommentAmount } from '../currency/read-comment-amount.ts';
 import { amountWarnings } from './amount-warnings.ts';
 import { rowKey } from './row-key.ts';
-
-export type CarryOverInput = { source: MonthNote; earlier: MonthNote[]; settings: Settings; rates: Rates };
-
-export type CarryOverResult = {
-  categories: PlanCategory[];
-  rows: PlanRow[];
-  newRowIds: string[];
-  missingRows: MissingRow[];
-  warnings: string[];
-};
 
 export function carryOver(input: CarryOverInput): CarryOverResult {
   const { source, earlier, settings, rates } = input;
@@ -41,7 +32,11 @@ export function carryOver(input: CarryOverInput): CarryOverResult {
   }
 
   const earlierKeys = earlier.map((note) => {
-    return new Set(rowsOf(note).map(({ row }) => rowKey(row.name)));
+    return new Set(
+      rowsOf(note).map(({ row }) => {
+        return rowKey(row.name);
+      }),
+    );
   });
   const sourceKeys = new Set(
     rows.map((row) => {
@@ -50,7 +45,9 @@ export function carryOver(input: CarryOverInput): CarryOverResult {
   );
   const newRowIds = rows
     .filter((row) => {
-      return !earlierKeys.some((keys) => keys.has(rowKey(row.name)));
+      return !earlierKeys.some((keys) => {
+        return keys.has(rowKey(row.name));
+      });
     })
     .map((row) => {
       return row.id;
@@ -83,6 +80,16 @@ export function carryOver(input: CarryOverInput): CarryOverResult {
   return { categories, rows, newRowIds, missingRows, warnings };
 }
 
+export type CarryOverInput = { source: MonthNote; earlier: MonthNote[]; settings: Settings; rates: Rates };
+
+export type CarryOverResult = {
+  categories: PlanCategory[];
+  rows: PlanRow[];
+  newRowIds: string[];
+  missingRows: MissingRow[];
+  warnings: string[];
+};
+
 function normalize(name: string): string {
   return name.trim().toLowerCase();
 }
@@ -113,7 +120,7 @@ function planRow(
   const found = readCommentAmount(row.comment, settings.currencies);
 
   if (found.kind === 'amount') {
-    const rate = found.code === rates.base ? 1 : rates.perUnit[found.code];
+    const rate = rateOf(found.code, rates);
 
     return {
       ...base,

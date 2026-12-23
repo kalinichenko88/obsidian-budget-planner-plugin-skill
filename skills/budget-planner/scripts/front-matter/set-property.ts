@@ -11,7 +11,11 @@ export function setProperty(text: string, name: string, value: number): string {
   const eol = match[1] ?? '\n';
   const body = match[2] ?? '';
   const existing = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:.*$`, 'm');
-  const newBody = existing.test(body) ? body.replace(existing, () => line) : `${body}${line}${eol}`;
+  const newBody = existing.test(body)
+    ? body.replace(existing, () => {
+        return line;
+      })
+    : `${body}${line}${eol}`;
 
   return `---${eol}${newBody}---${text.slice(match[0].length)}`;
 }

@@ -1,35 +1,35 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { CommandContext } from '../models/command-context.ts';
-import type { Plan, PlanNote } from '../models/plan.ts';
+import type { CurrencyAmount } from '../models/currency-amount.ts';
+import type { MonthNoteFile } from '../models/month-note-file.ts';
+import type { Plan } from '../models/plan.ts';
+import type { PlanNote } from '../models/plan-note.ts';
 import { carryOver } from '../carry-over/carry-over.ts';
 import { checkBlockShape } from '../carry-over/check-block-shape.ts';
 import { toBudget } from '../carry-over/to-budget.ts';
 import { getRates } from '../currency/get-rates.ts';
 import { findHistory } from '../months/find-history.ts';
-import { findMainBlock } from '../months/find-main-block.ts';
-import { monthNotePath } from '../months/month-note-path.ts';
+import { readMonthNote } from '../months/read-month-note.ts';
 import { parseBudget } from '../plugin/parse-budget.ts';
 import { budgetTotals } from '../totals/budget-totals.ts';
 import { pluginVersionWarning } from '../vault/plugin-version-warning.ts';
 import { planDigest } from './plan-digest.ts';
 import { readNumberProperty } from './read-number-property.ts';
 
-export async function buildPlan(context: CommandContext, month: string, options: { cacheOnly?: boolean; targetText?: string | null } = {}): Promise<Plan> {
+export async function buildPlan(context: CommandContext, month: string, options: { cacheOnly?: boolean; targetNote?: MonthNoteFile } = {}): Promise<Plan> {
   const { root, settings } = context;
   const { source, earlier } = findHistory(root, settings, month);
 
   checkBlockShape(source);
 
-  const targetPath = monthNotePath(root, settings, month);
-  // A caller that also edits the note passes the text it read, so both use one read.
-  const targetText = options.targetText !== undefined ? options.targetText : existsSync(targetPath) ? readFileSync(targetPath, 'utf8') : null;
-  const exists = targetText !== null;
-  const targetBlock = targetText === null ? null : findMainBlock(targetText);
+  // A caller that also edits the note passes the note it read, so both use one read.
+  const targetNote = options.targetNote ?? readMonthNote(root, settings, month);
+  const exists = targetNote.text !== null;
   const hasRows =
-    targetBlock !== null &&
-    [...parseBudget(targetBlock.code).rows.values()].some((list) => {
+    targetNote.block !== null &&
+    [...parseBudget(targetNote.block.code).rows.values()].some((list) => {
       return list.length > 0;
     });
   const { rates, warnings: rateWarnings } = await getRates({ ...context, cacheOnly: options.cacheOnly });
@@ -38,7 +38,7 @@ export async function buildPlan(context: CommandContext, month: string, options:
   const warnings = [...(versionWarning === null ? [] : [versionWarning]), ...rateWarnings, ...result.warnings];
 
   return {
-    target: { month, path: targetPath, exists, hasRows },
+    target: { month, path: targetNote.path, exists, hasRows },
     source: {
       month: source.month,
       path: source.path,
@@ -61,14 +61,14 @@ export async function buildPlan(context: CommandContext, month: string, options:
       earlierBlocks: earlier.map((note) => {
         return { month: note.month, code: note.block.code };
       }),
-      targetText,
+      targetText: targetNote.text,
       rates,
       settings,
     }),
   };
 }
 
-function incomeOriginal(context: CommandContext, text: string): { amount: number; code: string } | null {
+function incomeOriginal(context: CommandContext, text: string): CurrencyAmount | null {
   const { settings } = context;
 
   for (const code of Object.keys(settings.currencies)) {

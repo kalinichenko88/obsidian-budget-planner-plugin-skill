@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
@@ -8,10 +8,10 @@ import type { FetchJson } from '../skills/budget-planner/scripts/models/fetch-js
 import type { Rates } from '../skills/budget-planner/scripts/models/rates.ts';
 import { readSettings } from '../skills/budget-planner/scripts/vault/read-settings.ts';
 import { copyVault } from './helpers/copy-vault.ts';
+import { nbg } from './helpers/nbg.ts';
 import { withSettings } from './helpers/with-settings.ts';
 
-const NBG: unknown = JSON.parse(readFileSync(new URL('fixtures/nbg.json', import.meta.url), 'utf8'));
-const TODAY = new Date(2026, 11, 23, 12);
+const today = new Date(2026, 11, 23, 12);
 
 const OLD: Rates = {
   source: 'nbg',
@@ -40,15 +40,17 @@ function saveRates(root: string, rates: Rates): void {
 }
 
 function withoutEur(): unknown {
-  return JSON.parse(JSON.stringify(NBG).replace('"code":"EUR"', '"code":"XXX"'));
+  return JSON.parse(JSON.stringify(nbg).replace('"code":"EUR"', '"code":"XXX"'));
 }
 
 describe('getRates', () => {
   test('fetches once, reads the answer and saves rates.json', async () => {
     const root = copyVault();
-    const stub = counting(() => NBG);
+    const stub = counting(() => {
+      return nbg;
+    });
     const settings = readSettings(root);
-    const { rates, warnings } = await getRates({ root, settings, today: TODAY, fetchJson: stub.fetchJson });
+    const { rates, warnings } = await getRates({ root, settings, today, fetchJson: stub.fetchJson });
 
     assert.equal(rates.perUnit.USD, 2.5843);
     assert.equal(rates.perUnit.JPY, 1.7 / 100);
@@ -62,7 +64,7 @@ describe('getRates', () => {
     assert.deepEqual(JSON.parse(saved), rates);
     assert.match(saved, /\n  "source"/);
 
-    await getRates({ root, settings, today: TODAY, fetchJson: stub.fetchJson });
+    await getRates({ root, settings, today, fetchJson: stub.fetchJson });
 
     assert.equal(stub.calls.length, 1);
   });
@@ -74,8 +76,18 @@ describe('getRates', () => {
         throw new Error('offline');
       },
     ],
-    ['an html answer', () => '<html>'],
-    ['an empty list', () => []],
+    [
+      'an html answer',
+      () => {
+        return '<html>';
+      },
+    ],
+    [
+      'an empty list',
+      () => {
+        return [];
+      },
+    ],
     ['no entry for a code', withoutEur],
   ];
 
@@ -88,7 +100,7 @@ describe('getRates', () => {
       const { rates, warnings } = await getRates({
         root,
         settings: readSettings(root),
-        today: TODAY,
+        today,
         fetchJson: counting(answer).fetchJson,
       });
 
@@ -100,23 +112,59 @@ describe('getRates', () => {
       const root = copyVault();
 
       await assert.rejects(
-        getRates({ root, settings: readSettings(root), today: TODAY, fetchJson: counting(answer).fetchJson }),
+        getRates({ root, settings: readSettings(root), today, fetchJson: counting(answer).fetchJson }),
         /allow the network for nbg\.gov\.ge/,
       );
     });
   }
 
+  test('a failed save of rates.json is its own error, not the network error', async (t) => {
+    const root = copyVault();
+    const dir = join(root, '.budget-planner');
+
+    const stub = counting(() => {
+      return nbg;
+    });
+
+    chmodSync(dir, 0o555);
+    t.after(() => {
+      chmodSync(dir, 0o755);
+    });
+
+    await assert.rejects(getRates({ root, settings: readSettings(root), today, fetchJson: stub.fetchJson }), /EACCES/);
+  });
+
+  test('a failed save of rates.json is no fallback to the saved rates', async (t) => {
+    const root = copyVault();
+    const dir = join(root, '.budget-planner');
+    const stub = counting(() => {
+      return nbg;
+    });
+
+    saveRates(root, OLD);
+    chmodSync(join(dir, 'rates.json'), 0o444);
+    chmodSync(dir, 0o555);
+    t.after(() => {
+      chmodSync(dir, 0o755);
+      chmodSync(join(dir, 'rates.json'), 0o644);
+    });
+
+    await assert.rejects(getRates({ root, settings: readSettings(root), today, fetchJson: stub.fetchJson }), /EACCES/);
+  });
+
   test('a bad rate counts as missing', async () => {
     const root = copyVault();
-    const bad: unknown = JSON.parse(JSON.stringify(NBG).replace('"rate":2.766', '"rate":-1'));
+    const bad: unknown = JSON.parse(JSON.stringify(nbg).replace('"rate":2.766', '"rate":-1'));
 
     saveRates(root, OLD);
 
     const { warnings } = await getRates({
       root,
       settings: readSettings(root),
-      today: TODAY,
-      fetchJson: counting(() => bad).fetchJson,
+      today,
+      fetchJson: counting(() => {
+        return bad;
+      }).fetchJson,
     });
 
     assert.equal(warnings.length, 1);
@@ -124,11 +172,13 @@ describe('getRates', () => {
 
   test('saved rates that lack a code of the settings are stale', async () => {
     const root = copyVault();
-    const stub = counting(() => NBG);
+    const stub = counting(() => {
+      return nbg;
+    });
 
     saveRates(root, { ...OLD, fetchedOn: '2026-12-23', perUnit: { USD: 2.6 } });
 
-    const { rates } = await getRates({ root, settings: readSettings(root), today: TODAY, fetchJson: stub.fetchJson });
+    const { rates } = await getRates({ root, settings: readSettings(root), today, fetchJson: stub.fetchJson });
 
     assert.equal(stub.calls.length, 1);
     assert.equal(rates.perUnit.EUR, 2.766);
@@ -136,11 +186,14 @@ describe('getRates', () => {
 
   test('saved rates that lack a code of the settings are no fallback', async () => {
     const root = copyVault();
+    const stub = counting(() => {
+      return '<html>';
+    });
 
     saveRates(root, { ...OLD, perUnit: { USD: 2.6 } });
 
     await assert.rejects(
-      getRates({ root, settings: readSettings(root), today: TODAY, fetchJson: counting(() => '<html>').fetchJson }),
+      getRates({ root, settings: readSettings(root), today, fetchJson: stub.fetchJson }),
       /allow the network for nbg\.gov\.ge/,
     );
   });
@@ -152,8 +205,10 @@ describe('getRates', () => {
     const { rates, warnings } = await getRates({
       root,
       settings: readSettings(root),
-      today: TODAY,
-      fetchJson: counting(() => NBG).fetchJson,
+      today,
+      fetchJson: counting(() => {
+        return nbg;
+      }).fetchJson,
     });
 
     assert.deepEqual(warnings, []);
@@ -163,10 +218,12 @@ describe('getRates', () => {
 
   test('cacheOnly reads rates.json and never fetches', async () => {
     const root = copyVault();
-    const stub = counting(() => NBG);
+    const stub = counting(() => {
+      return nbg;
+    });
 
     await assert.rejects(
-      getRates({ root, settings: readSettings(root), today: TODAY, fetchJson: stub.fetchJson, cacheOnly: true }),
+      getRates({ root, settings: readSettings(root), today, fetchJson: stub.fetchJson, cacheOnly: true }),
       /no saved rates/,
     );
 
@@ -175,7 +232,7 @@ describe('getRates', () => {
     const { rates } = await getRates({
       root,
       settings: readSettings(root),
-      today: TODAY,
+      today,
       fetchJson: stub.fetchJson,
       cacheOnly: true,
     });

@@ -38,7 +38,13 @@ export function readSettings(root: string): Settings {
 
     code(key, path);
 
-    if (!Array.isArray(marks) || !marks.every((mark) => typeof mark === 'string' && mark !== '')) {
+    const valid =
+      Array.isArray(marks) &&
+      marks.every((mark) => {
+        return typeof mark === 'string' && mark !== '';
+      });
+
+    if (!valid) {
       throw new Error(`${path}: must be a list of non-empty strings, got ${JSON.stringify(marks)}`);
     }
 

@@ -8,7 +8,7 @@ import { describe, test } from 'node:test';
 import { localDate } from '../skills/budget-planner/scripts/months/local-date.ts';
 import { copyVault } from './helpers/copy-vault.ts';
 
-const BUDGET = new URL('../skills/budget-planner/scripts/budget.ts', import.meta.url).pathname;
+const budget = new URL('../skills/budget-planner/scripts/budget.ts', import.meta.url).pathname;
 
 // Each run first saves the rates of tests/fixtures/nbg.json with today's date, so the script makes no request.
 function cli(root: string, ...args: string[]) {
@@ -24,7 +24,7 @@ function cli(root: string, ...args: string[]) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'rates.json'), JSON.stringify(rates));
 
-  return spawnSync(process.execPath, [BUDGET, ...args, '--vault', root], { encoding: 'utf8' });
+  return spawnSync(process.execPath, [budget, ...args, '--vault', root], { encoding: 'utf8' });
 }
 
 // The script refuses a past month: 2027-01, or the current month once 2027-01 is past.

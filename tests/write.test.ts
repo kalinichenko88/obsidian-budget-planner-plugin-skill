@@ -3,16 +3,17 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { buildPlan } from '../skills/budget-planner/scripts/commands/plan.ts';
-import { runWrite, type WriteInput } from '../skills/budget-planner/scripts/commands/write.ts';
+import { runWrite } from '../skills/budget-planner/scripts/commands/write.ts';
 import { readProperty } from '../skills/budget-planner/scripts/front-matter/read-property.ts';
 import { findMainBlock } from '../skills/budget-planner/scripts/months/find-main-block.ts';
 import type { CommandContext } from '../skills/budget-planner/scripts/models/command-context.ts';
 import type { Plan } from '../skills/budget-planner/scripts/models/plan.ts';
+import type { WriteInput } from '../skills/budget-planner/scripts/models/write-input.ts';
 import { parseBudget } from '../skills/budget-planner/scripts/plugin/parse-budget.ts';
 import { readSettings } from '../skills/budget-planner/scripts/vault/read-settings.ts';
 import { copyVault } from './helpers/copy-vault.ts';
+import { nbg } from './helpers/nbg.ts';
 
-const NBG: unknown = JSON.parse(readFileSync(new URL('fixtures/nbg.json', import.meta.url), 'utf8'));
 const MONTH = '2027-01';
 
 type Setup = { context: CommandContext; plan: Plan; path: string; calls: { count: number } };
@@ -22,7 +23,14 @@ async function setup(edit?: (text: string) => string): Promise<Setup> {
   const root = copyVault();
   const settings = readSettings(root);
   const today = new Date(2026, 11, 20);
-  const first: CommandContext = { root, settings, today, fetchJson: async () => NBG };
+  const first: CommandContext = {
+    root,
+    settings,
+    today,
+    fetchJson: async () => {
+      return nbg;
+    },
+  };
 
   await buildPlan(first, MONTH);
 
@@ -40,7 +48,7 @@ async function setup(edit?: (text: string) => string): Promise<Setup> {
     fetchJson: async () => {
       calls.count += 1;
 
-      return NBG;
+      return nbg;
     },
   };
   const plan = await buildPlan(context, MONTH, { cacheOnly: true });

@@ -16,7 +16,9 @@ const totals = budgetTotals(parseBudget(findMainBlock(note)?.code ?? ''));
 describe('budgetTotals', () => {
   test('sums each category and the whole block', () => {
     assert.deepEqual(
-      totals.categories.map((c) => [c.name, c.total]),
+      totals.categories.map((c) => {
+        return [c.name, c.total];
+      }),
       [
         ['Fixed', 1330],
         ['Savings', 360],
@@ -31,7 +33,9 @@ describe('budgetTotals', () => {
     const empty = budgetTotals(parseBudget('A:\n\t[ ] | One | 1\nEmpty:'));
 
     assert.deepEqual(
-      empty.categories.map((c) => [c.name, c.total]),
+      empty.categories.map((c) => {
+        return [c.name, c.total];
+      }),
       [
         ['A', 1],
         ['Empty', 0],
