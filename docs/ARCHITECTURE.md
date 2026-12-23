@@ -79,8 +79,9 @@ calls.
 - **Money arithmetic.** Only the script computes amounts and totals. The model
   shows the numbers that the script printed.
 - **Release.** `/release` alone moves the `version` of
-  `skills/.claude-plugin/plugin.json` and writes `CHANGELOG.md`. An install
-  updates only when that `version` changes (PDR 0002).
+  `skills/.claude-plugin/plugin.json` and writes `CHANGELOG.md`. A Claude
+  Code install updates only when that `version` changes; Codex takes `main`
+  at each upgrade of the marketplace (PDR 0002).
 
 ## Invariants
 

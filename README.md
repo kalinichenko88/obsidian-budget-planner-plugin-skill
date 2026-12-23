@@ -56,23 +56,22 @@ codex plugin add budget-planner@budget-planner
 
 ## Update
 
-An installed plugin updates at a release, when the plugin's `version`
-changes, not at each push to `main`. The releases and their changes are in
-[CHANGELOG.md](CHANGELOG.md).
+The releases and their changes are in [CHANGELOG.md](CHANGELOG.md).
 
-Claude Code: background auto-update is off for third-party marketplaces; turn
-it on under `/plugin` → Marketplaces → `budget-planner`, or update by hand:
+Claude Code updates the plugin at a release, when its `version` changes, not
+at each push to `main`. Background auto-update is off for third-party
+marketplaces; turn it on under `/plugin` → Marketplaces → `budget-planner`,
+or update by hand:
 
 ```sh
-claude plugin marketplace update budget-planner
 claude plugin update budget-planner@budget-planner
 ```
 
-Codex:
+Codex takes `main` as it is at each upgrade of the marketplace, also between
+releases:
 
 ```sh
 codex plugin marketplace upgrade budget-planner
-codex plugin add budget-planner@budget-planner
 ```
 
 ## The month note

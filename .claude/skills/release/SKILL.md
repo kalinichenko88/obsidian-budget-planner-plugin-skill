@@ -9,8 +9,9 @@ argument-hint: "[major|minor|patch]"
 
 A release is a `vX.Y.Z` tag on `main`, the same `version` in
 `skills/.claude-plugin/plugin.json`, a section in `CHANGELOG.md` and a GitHub
-release with that section as its notes. An install from the marketplace, in
-Claude Code or Codex, updates only when that `version` changes (PDR 0002).
+release with that section as its notes. An install in Claude Code updates
+only when that `version` changes; Codex takes `main` at each upgrade of the
+marketplace (PDR 0002).
 
 This skill is the only place `version` and `CHANGELOG.md` change; other pull
 requests leave them alone. It releases what is already on `main`: merging
