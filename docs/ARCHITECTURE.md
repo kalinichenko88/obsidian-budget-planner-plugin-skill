@@ -12,9 +12,15 @@ the design of the first version is in
 
 ## Codemap
 
-- `skills/budget-planner/`: the skill as a user installs it. `SKILL.md` holds
-  the flow for the model; `scripts/` holds the script and its modules. No
-  tests, no dependencies, no build.
+- `skills/`: the agent plugin as Claude Code and Codex install it, with its
+  one manifest `skills/.claude-plugin/plugin.json` (ADR 0004).
+  `.claude-plugin/marketplace.json` at the root makes the repository its own
+  marketplace (PDR 0002).
+- `skills/budget-planner/`: the skill. `SKILL.md` holds the flow for the
+  model; `scripts/` holds the script and its modules. No tests, no
+  dependencies, no build.
+- `.claude/skills/release/`: the `/release` project skill, and
+  `CHANGELOG.md`, which only it writes.
 - `tests/`: the tests of the script, and a made-up vault in `tests/fixtures/`.
 - `docs/`: this file, the product decisions (`PRODUCT.md`, `pdr/`), the ADRs
   (`adr/`), and the specs and plans (`superpowers/`).
@@ -72,6 +78,9 @@ calls.
   All test data is made up.
 - **Money arithmetic.** Only the script computes amounts and totals. The model
   shows the numbers that the script printed.
+- **Release.** `/release` alone moves the `version` of
+  `skills/.claude-plugin/plugin.json` and writes `CHANGELOG.md`. An install
+  updates only when that `version` changes (PDR 0002).
 
 ## Invariants
 
@@ -103,3 +112,4 @@ of one type for each file.
 - [0001 Script runtime: TypeScript run by Node with no build step](adr/0001-script-runtime.md)
 - [0002 Parse rules: a port of the plugin's rules, not a dependency](adr/0002-parse-rules.md)
 - [0003 Settings and state: in each vault, in `.budget-planner/`](adr/0003-settings-and-state.md)
+- [0004 Plugin root: the `skills/` folder, not the repository root](adr/0004-plugin-root.md)

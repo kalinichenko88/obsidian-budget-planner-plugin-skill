@@ -1,0 +1,13 @@
+{
+  "name": "budget-planner",
+  "version": "0.1.0",
+  "description": "Builds the monthly budgets of the Obsidian plugin Budget Planner: carries the budget block of the previous month into a new month and converts the amounts in other currencies at the rate of the day.",
+  "author": {
+    "name": "Ivan Kalinichenko",
+    "url": "https://github.com/kalinichenko88"
+  },
+  "homepage": "https://github.com/kalinichenko88/obsidian-budget-planner-plugin-skill",
+  "repository": "https://github.com/kalinichenko88/obsidian-budget-planner-plugin-skill",
+  "license": "MIT",
+  "skills": "./budget-planner"
+}

@@ -8,6 +8,8 @@ Before a spec, a plan or the first edit of a new feature, read
 and for a decision, load `craft:architecture`.
 
 - The product decisions are in [docs/PRODUCT.md](docs/PRODUCT.md).
+- Only `/release` changes the `version` in `skills/.claude-plugin/plugin.json`
+  and `CHANGELOG.md`.
 - Code, docs and commit messages are in English.
 - The repository is public: no personal data goes into it. Test data and
   examples are made up.
