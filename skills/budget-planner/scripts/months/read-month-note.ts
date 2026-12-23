@@ -11,23 +11,39 @@ export function readMonthNote(root: string, settings: Settings, month: string): 
   const text = existsSync(path) ? readFileSync(path, 'utf8') : null;
   const block = text === null ? null : findMainBlock(text);
 
-  if (text !== null && block !== null && !fencesStandAlone(text, block)) {
-    throw new Error(
-      `${path}: each fence of the budget block must be a line of its own: nothing before \`\`\`budget, nothing after the closing \`\`\`, and no fence inside the block`,
-    );
+  if (text !== null && block !== null) {
+    checkBlockLines(path, text, block);
   }
 
   return { path, text, block };
 }
 
+const SHOWN_LENGTH = 40;
+
 // The plugin's regex opens a block anywhere in a line and closes it at the next ``` that starts a line.
-// An indented or a missing closing fence then runs the block on to the fence of another block.
-function fencesStandAlone(text: string, block: MainBlock): boolean {
+// An indented or a missing closing fence then runs the block on, over the text after it, to the fence of
+// another block. The plugin's format holds only rows and categories, so any other line shows such a run.
+function checkBlockLines(path: string, text: string, block: MainBlock): void {
   const opensLine = block.start === 0 || text[block.start - 1] === '\n';
-  const restOfClosingLine = /^[^\n]*/.exec(text.slice(block.end))?.[0] ?? '';
-  const fenceInside = block.code.split('\n').some((line) => {
-    return line.trimStart().startsWith('```');
+  // More backticks may follow: CommonMark lets a closing fence be longer than the opening one.
+  const closesLine = /^`*[^\S\n]*(\n|$)/.test(text.slice(block.end));
+  const other = block.code.split(/\r?\n/).find((line) => {
+    return !isBlockLine(line);
   });
 
-  return opensLine && restOfClosingLine.trim() === '' && !fenceInside;
+  if (opensLine && closesLine && other === undefined) {
+    return;
+  }
+
+  const trimmed = other?.trim() ?? '';
+  const shown = trimmed.length > SHOWN_LENGTH ? `${trimmed.slice(0, SHOWN_LENGTH)}…` : trimmed;
+  const otherLine = other === undefined ? '' : `. The first other line is "${shown}"`;
+
+  throw new Error(
+    `${path}: each line of the budget block must be a row (a tab, then cells split by "|") or a category (it ends with ":"), and each fence a line of its own, with nothing before \`\`\`budget or after the closing \`\`\`${otherLine}`,
+  );
+}
+
+function isBlockLine(line: string): boolean {
+  return line.trim() === '' || (line.startsWith('\t') && line.includes('|')) || line.trimEnd().endsWith(':');
 }

@@ -54,8 +54,20 @@ describe('buildPlan', () => {
 
       writeFileSync(path, text);
 
-      await assert.rejects(buildPlan(context, '2027-01'), /2026-12\.md: each fence of the budget block must be a line of its own/);
+      await assert.rejects(buildPlan(context, '2027-01'), /2026-12\.md: each line of the budget block must be a row/);
     }
+  });
+
+  test('refuses a source block that runs on past a line that is not a row or a category, and names the line', async () => {
+    const context = setup();
+    const path = join(context.root, 'Journal/Monthly/2026-12.md');
+    // No closing fence: the plugin's regex ends the block at the fence of the code block, past the notes.
+    const probe = '```budget\nFixed:\n\t[ ] | Rent | 100\n\n## Notes of the month, written on one long line\nmy notes\n\n```\ncode\n```';
+
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^```budget\n[\s\S]*?^```$/m, probe));
+
+    // The line is cut to 40 characters.
+    await assert.rejects(buildPlan(context, '2027-01'), /2026-12\.md: each line of the budget block must be a row .*"## Notes of the month, written on one lo…"$/);
   });
 });
 

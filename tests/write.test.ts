@@ -100,6 +100,19 @@ async function assertRefused(s: Setup, extra: Partial<WriteInput>, pattern: RegE
   assert.equal(readFileSync(s.path, 'utf8'), before);
 }
 
+// The digest of a plan of the note as it is now. Where the check refuses, plan refuses too:
+// the old digest then serves, and write must refuse before the digest.
+async function digestOf(s: Setup): Promise<string> {
+  return buildPlan(s.context, MONTH, { cacheOnly: true }).then(
+    (plan) => {
+      return plan.digest;
+    },
+    () => {
+      return s.plan.digest;
+    },
+  );
+}
+
 function backupOf(s: Setup): string {
   return join(s.context.root, '.budget-planner/backup', `${MONTH}.md`);
 }
@@ -388,16 +401,45 @@ describe('runWrite', () => {
       writeFileSync(s.path, readFileSync(s.path, 'utf8').replace('```budget\n```', `${block}\n\n\`\`\`dataview\nLIST\n\`\`\``));
 
       // Without the check, plan reads the block up to the dataview fence, and write with its digest replaces that span.
-      const expect = await buildPlan(s.context, MONTH, { cacheOnly: true }).then(
-        (plan) => {
-          return plan.digest;
-        },
-        () => {
-          return s.plan.digest;
-        },
-      );
-
-      await assertRefused(s, { expect }, /2027-01\.md: each fence of the budget block must be a line of its own/);
+      await assertRefused(s, { expect: await digestOf(s) }, /2027-01\.md: each line of the budget block must be a row/);
     }
+  });
+
+  test('a main block that runs on to a code block with no language is refused, and the note is unchanged', async () => {
+    const s = await setup();
+    // No closing fence: the plugin's regex ends the block at the fence of the code block, past the notes.
+    const probe = '```budget\nFixed:\n\t[ ] | Rent | 100\n\n## Notes\nmy notes\n\n```\ncode\n```\n';
+
+    writeFileSync(s.path, readFileSync(s.path, 'utf8').replace('```budget\n```\n', probe));
+
+    await assertRefused(
+      s,
+      { expect: await digestOf(s), replace: true },
+      /2027-01\.md: each line of the budget block must be a row .*\. The first other line is "## Notes"$/,
+    );
+  });
+
+  test('a closing fence of four backticks is accepted', async () => {
+    // CommonMark lets a closing fence be longer than the opening one.
+    const s = await setup((text) => {
+      return text.replace('```budget\n```', '```budget\n````');
+    });
+
+    await runWrite(s.context, input(s.plan));
+
+    const text = readFileSync(s.path, 'utf8');
+
+    assert.ok(parsedMain(text).rows.size > 0);
+    assert.match(text, /^````$/m);
+  });
+
+  test('a main block with categories only and blank lines is accepted', async () => {
+    const s = await setup((text) => {
+      return text.replace('```budget\n```', '```budget\nFixed:\n\nSavings:\n\n```');
+    });
+
+    await runWrite(s.context, input(s.plan));
+
+    assert.ok(parsedMain(readFileSync(s.path, 'utf8')).rows.size > 0);
   });
 });
