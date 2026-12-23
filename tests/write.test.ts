@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
-import fs, { lstatSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import fs, {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -86,6 +98,36 @@ async function assertRefused(s: Setup, extra: Partial<WriteInput>, pattern: RegE
 
   await assert.rejects(runWrite(s.context, input(s.plan, extra)), pattern);
   assert.equal(readFileSync(s.path, 'utf8'), before);
+}
+
+function backupOf(s: Setup): string {
+  return join(s.context.root, '.budget-planner/backup', `${MONTH}.md`);
+}
+
+// A full disk: each of the first `count` writes to `path` puts part of the data, then throws.
+async function withFailedWrites(path: string, count: number, run: () => Promise<void>): Promise<void> {
+  const write = fs.writeFileSync;
+  let left = count;
+
+  mock.method(fs, 'writeFileSync', (file: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView, options?: fs.WriteFileOptions) => {
+    if (file !== path || left === 0) {
+      write(file, data, options);
+
+      return;
+    }
+
+    left -= 1;
+    write(file, String(data).slice(0, 10));
+    throw new Error('ENOSPC: no space left on device');
+  });
+  syncBuiltinESMExports();
+
+  try {
+    await run();
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 }
 
 describe('runWrite', () => {
@@ -251,28 +293,71 @@ describe('runWrite', () => {
     await assertRefused({ ...s, plan }, {}, /self-check failed: nothing written/);
   });
 
-  test('a write that fails part way keeps the note and leaves no temporary file', async () => {
+  test('a write that fails part way puts the note back and leaves no backup', async () => {
     const s = await setup();
     const before = readFileSync(s.path);
     const files = readdirSync(dirname(s.path));
-    const write = fs.writeFileSync;
 
-    // A full disk: the write puts part of the data, then throws.
-    mock.method(fs, 'writeFileSync', (file: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView) => {
-      write(file, String(data).slice(0, 10));
-      throw new Error('ENOSPC: no space left on device');
+    await withFailedWrites(s.path, 1, async () => {
+      await assert.rejects(runWrite(s.context, input(s.plan)), { message: 'ENOSPC: no space left on device' });
     });
-    syncBuiltinESMExports();
-
-    try {
-      await assert.rejects(runWrite(s.context, input(s.plan)), /ENOSPC/);
-    } finally {
-      mock.restoreAll();
-      syncBuiltinESMExports();
-    }
 
     assert.deepEqual(readFileSync(s.path), before);
     assert.deepEqual(readdirSync(dirname(s.path)), files);
+    assert.equal(existsSync(backupOf(s)), false);
+  });
+
+  test('a failed write whose restore fails too keeps the backup and names it', async () => {
+    const s = await setup();
+    const before = readFileSync(s.path, 'utf8');
+
+    await withFailedWrites(s.path, 2, async () => {
+      await assert.rejects(runWrite(s.context, input(s.plan)), (error) => {
+        assert.ok(error instanceof Error);
+        assert.match(error.message, /^ENOSPC: no space left on device; the restore failed too/);
+        assert.ok(error.message.endsWith(backupOf(s)));
+
+        return true;
+      });
+    });
+
+    assert.equal(readFileSync(backupOf(s), 'utf8'), before);
+  });
+
+  test('a backup that fails part way is removed, and the note is unchanged', async () => {
+    const s = await setup();
+
+    await withFailedWrites(backupOf(s), 1, async () => {
+      await assertRefused(s, {}, /ENOSPC/);
+    });
+
+    assert.equal(existsSync(backupOf(s)), false);
+  });
+
+  test('a backup that a failed write left stops the next write', async () => {
+    const s = await setup();
+
+    mkdirSync(dirname(backupOf(s)), { recursive: true });
+    writeFileSync(backupOf(s), 'old text');
+
+    await assertRefused(s, {}, /backup\/2027-01\.md holds the text of a note before a failed write/);
+    assert.equal(readFileSync(backupOf(s), 'utf8'), 'old text');
+  });
+
+  test("a write keeps the note's inode and mode", async () => {
+    const s = await setup();
+
+    chmodSync(s.path, 0o600);
+
+    const { ino } = statSync(s.path);
+
+    await runWrite(s.context, input(s.plan));
+
+    const after = statSync(s.path);
+
+    assert.equal(after.ino, ino);
+    assert.equal(after.mode & 0o777, 0o600);
+    assert.equal(readProperty(readFileSync(s.path, 'utf8'), 'total'), '4149');
   });
 
   test('a write through a linked note keeps the link', async () => {
@@ -287,8 +372,17 @@ describe('runWrite', () => {
     assert.equal(readProperty(readFileSync(real, 'utf8'), 'total'), '4149');
   });
 
-  test('a main block that does not start a line is refused, and the note is unchanged', async () => {
-    for (const block of ['- Budget\n  ```budget\n  ```', '> ```budget\n> ```']) {
+  test('a main block whose fences are not lines of their own is refused, and the note is unchanged', async () => {
+    const blocks = [
+      '- Budget\n  ```budget\n  ```', // in a list item
+      '> ```budget\n> ```', // in a callout
+      '- Budget\n  ```budget\n```', // in a list item, closed at the start of a line
+      '```budget\n  ```', // an indented closing fence
+      '```budget\n  ```\n\n```\ncode\n```', // the same, before a code block with no language
+      '```budget', // no closing fence
+    ];
+
+    for (const block of blocks) {
       const s = await setup();
 
       writeFileSync(s.path, readFileSync(s.path, 'utf8').replace('```budget\n```', `${block}\n\n\`\`\`dataview\nLIST\n\`\`\``));
@@ -303,7 +397,7 @@ describe('runWrite', () => {
         },
       );
 
-      await assertRefused(s, { expect }, /2027-01\.md: the budget block must start a line, not after spaces or >/);
+      await assertRefused(s, { expect }, /2027-01\.md: each fence of the budget block must be a line of its own/);
     }
   });
 });

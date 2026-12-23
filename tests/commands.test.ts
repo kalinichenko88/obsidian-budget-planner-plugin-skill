@@ -54,7 +54,7 @@ describe('buildPlan', () => {
 
       writeFileSync(path, text);
 
-      await assert.rejects(buildPlan(context, '2027-01'), /2026-12\.md: the budget block must start a line, not after spaces or >/);
+      await assert.rejects(buildPlan(context, '2027-01'), /2026-12\.md: each fence of the budget block must be a line of its own/);
     }
   });
 });

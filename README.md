@@ -67,6 +67,10 @@ cp -R skills/budget-planner ~/.claude/skills/
 cp -R skills/budget-planner ~/.agents/skills/
 ```
 
+To change a copy into a link, delete the copied folders first with the
+`rm -rf` line above, then run the `ln` lines. When a copied folder is still
+there, `ln` puts the link inside it, and the copy stays active.
+
 ## The month note
 
 Your note template holds an empty `budget` block:

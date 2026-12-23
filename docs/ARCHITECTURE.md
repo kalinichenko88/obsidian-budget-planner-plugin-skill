@@ -36,7 +36,8 @@ In `skills/budget-planner/scripts/`:
   - `vault/`: open a vault, read and check the settings, compare the
     plugin's version;
   - `months/`: the month argument, the path of a month note, the read of a
-    month note with its main block, and the source and earlier months;
+    month note with its main block, its write with a backup, and the source
+    and earlier months;
   - `carry-over/`: the key of a row, the new and missing rows, the warnings,
     and the new block;
   - `currency/`: the rates from the National Bank of Georgia and
@@ -59,7 +60,8 @@ calls.
   it holds no rule of the product.
 - The logic: the carry-over and currency rules.
 - The data: the vault files (the month notes, `.budget-planner/settings.json`,
-  `.budget-planner/rates.json`) and the request for rates.
+  `.budget-planner/rates.json`, and `.budget-planner/backup/` during a
+  write) and the request for rates.
 
 ## Cross-cutting concerns
 
