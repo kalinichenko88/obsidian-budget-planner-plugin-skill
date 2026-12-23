@@ -18,10 +18,10 @@ and ask the person.
 - Do no arithmetic. Each number that you show or write comes from the person
   or from the output of the script. When you need a number that the script
   did not print, run the script.
-- Never change the key of a row, or which rows the script gives as new or
+- Never change the key of a row on your own, or which rows the script gives as new or
   missing. You can point out two names that look like the same row with a
   typo, as a new row `Grocries` and a missing row `Groceries`. The person
-  decides.
+  decides. When the person asks for a rename, do it.
 - Write no file other than `.budget-planner/settings.json`, except in the
   discussion (step 7). The script writes the month note.
 - Never change the note of a past month, and never tick a row as paid.
@@ -105,8 +105,8 @@ command then fails with `error: no settings: <path>`.
 
 The script checks the settings on each run. A missing key, a wrong type or
 value, or a path outside the vault stops it with an error that names the key:
-correct it with the person. A JSON syntax error names no key: it comes as the
-message of the JSON parser.
+correct it with the person. A JSON syntax error comes as the message of the JSON
+parser, not as `<key>: …`.
 
 ### 3. Plan
 
@@ -119,7 +119,7 @@ Run `plan`. Its output:
 | `earlierMonths` | The months before the source that the flags compare with. |
 | `rows` | The rows of the new block, in order. Each has `id`, `category`, `name`, `amount`, `comment`, and `converted`: `null`, or for a row in another currency `from` (the original amount), `code` and `rate`. |
 | `newRowIds` | The ids of the new rows: rows that no earlier month has. Maybe a one-off cost. |
-| `missingRows` | Rows that at least 2 earlier months have and the source does not. Maybe forgotten. Each has the fields of a row, with the `category` of `lastMonth`, the latest month that has it. When its comment starts with an amount and a mark, as `$50` or `120 euro`, its `amount` is converted again at the rate of the day. Every other missing row keeps its amount. An added row goes to the end of the category of that name, or into a new category with that name at the end of the block. |
+| `missingRows` | Rows that at least 2 earlier months have and the source does not. Maybe forgotten. Each has the fields of a row, with the `category` of `lastMonth`, the latest month that has it. When its comment starts with an amount and a mark, as `$50` or `120 euro`, its `amount` is converted again at the rates the plan uses (the warnings of the plan say when those are of an earlier day). Every other missing row keeps its amount. An added row goes to the end of the category of that name, or into a new category with that name at the end of the block. |
 | `warnings` | The warnings, each as a sentence. |
 | `rates` | The rates: `date`, `source`, `base`, and `perUnit` (the base units for one unit of each currency). |
 | `totals` | The total of each category (`categories`, each with `name`, `total` and `display`), and the grand total (`total`, `display`). They cover `rows` only, before a drop or an add. |
@@ -229,6 +229,7 @@ month.
 | --- | --- |
 | `no settings: <path>` | Do the setup (step 2). |
 | A key of the settings, as `monthNote: …` | Correct the settings with the person. |
+| A JSON syntax error in `settings.json` (the parser's message). You may have written that file in setup. | Show the message to the person. Fix the file with the person, as for a key error. |
 | `no rates: allow the network for nbg.gov.ge, then run again` | Ask the person to allow the network for `nbg.gov.ge` in the agent's sandbox. Then run the same command again. |
 | `the notes or the rates changed after the plan: run plan again` | Run `plan` again, show what changed, and ask again. |
 | `create the note of <month> from your template first` | Ask the person to create the note from their template. Then run `plan` again. |
@@ -238,4 +239,5 @@ month.
 | `no month with a budget in the 24 months before <month>` | Tell the person that the skill needs a month note with rows in its first `budget` block. |
 | `<path>: the note has no budget block` (from `summary`) | Tell the person that the month has no budget yet. For a month that is not past, build it with steps 3 to 5. |
 | `self-check failed: nothing written` | Tell the person that the script wrote nothing. Do not edit the note yourself. |
-| Any other error, as `not a vault: …` or a JSON syntax error in the settings | Show it to the person as it is, and change nothing. |
+| A failed save of `<vault>/.budget-planner/rates.json` stops `plan` and `convert` with the message of the system, as `EPERM` or `EACCES` … `rates.json`. A sandbox can cause it: it lets the agent write only in the folder where it started, and `--vault` names another folder. | Ask the person to allow writes to the folder of the vault, or to start the agent in the vault. Then run the same command again. |
+| Any other error, as `not a vault: …` | Show it to the person as it is, and change no file. You may give a corrected command, with an absolute `--vault`, and run it again. |

@@ -118,7 +118,7 @@ describe('getRates', () => {
     });
   }
 
-  test('a failed save of rates.json is its own error, not the network error', async (t) => {
+  test('a failed save of rates.json is its own error, not the network error', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async (t) => {
     const root = copyVault();
     const dir = join(root, '.budget-planner');
 
@@ -134,7 +134,7 @@ describe('getRates', () => {
     await assert.rejects(getRates({ root, settings: readSettings(root), today, fetchJson: stub.fetchJson }), /EACCES/);
   });
 
-  test('a failed save of rates.json is no fallback to the saved rates', async (t) => {
+  test('a failed save of rates.json is no fallback to the saved rates', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async (t) => {
     const root = copyVault();
     const dir = join(root, '.budget-planner');
     const stub = counting(() => {
