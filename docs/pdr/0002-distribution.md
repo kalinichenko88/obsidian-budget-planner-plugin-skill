@@ -58,10 +58,10 @@ for it in a catalog.
   (https://raw.githubusercontent.com/obsidianmd/obsidian-releases/master/community-plugin-stats.json).
   Dropped: the author finds a public repository easier, and nothing private
   goes into it.
-- Install by clone and a link into `~/.claude/skills/` and
-  `~/.agents/skills/`, and a marketplace later (the first decision). Dropped:
-  the author wants the install of craft now. The link stays as the way to
-  work on the skill.
+- A catalog install later, and until then a clone and a link into
+  `~/.claude/skills/` and `~/.agents/skills/` from the README (the first
+  decision). Dropped: the author wants the install of craft now. The link
+  stays as the way to work on the skill.
 - Defer the marketplace until the January 2027 budget is built (a product
   reader, 2026-12-23): no one but the author asked for it. Dropped by the
   author.

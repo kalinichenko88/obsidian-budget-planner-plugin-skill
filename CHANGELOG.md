@@ -8,5 +8,5 @@ each section; other pull requests leave this file alone.
 
 ### Added
 
+- install the skill as a plugin from the repository's own marketplace (#3)
 - add the first version of the budget planner skill (#2)
-- install the skill as a plugin from the repository's own marketplace

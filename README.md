@@ -151,7 +151,8 @@ vault in `tests/fixtures/` and make no network request. The structure is in
 
 To try your edits in the agent at once, link the skill folder of the clone
 into the skills folder of your agent in place of the plugin. Uninstall the
-plugin first, so that the agent does not have the skill twice.
+plugin first, so that the agent does not have the skill twice. Run the lines
+from the root of the clone.
 
 ```sh
 mkdir -p ~/.claude/skills ~/.agents/skills

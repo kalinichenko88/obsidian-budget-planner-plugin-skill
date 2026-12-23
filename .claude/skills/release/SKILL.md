@@ -28,19 +28,23 @@ commit hash) into every later command.
    the release covers.
 2. **Read what is unreleased.**
    `last=$(git describe --tags --abbrev=0 --match 'v[0-9]*')`, then
-   `git log --format='%h %s' "$last"..HEAD`. Stop if `git describe` fails.
-   No commits since the tag: stop, there is nothing to release. If
+   `git log --format='%h %s' "$last"..HEAD`. When `git describe` finds no
+   `v*` tag, the first release has no tag yet: with `version` as the value
+   of `jq -r .version skills/.claude-plugin/plugin.json`, tag `$base` as
+   `v$version` and push the tag as step 6 does, publish it as step 7 does,
+   report as step 8 does, and stop. No commits since the tag: stop, there is nothing to release. If
    `jq -r .version skills/.claude-plugin/plugin.json` is not `${last#v}`,
    stop: the field moved outside a release. The same when
    `grep -m1 '^## ' CHANGELOG.md` is not `## ${last#v} ...`.
 3. **Pick the level.** `$ARGUMENTS` when it is `major`, `minor` or `patch`;
    empty, the highest that applies; anything else, stop and say it is not a
-   level. A subject's type is everything before its first `:`, as `feat` in
-   `feat(skill)!: …`:
+   level. The text before a subject's first `:` holds its type, its scope in
+   parentheses, and `!` for a breaking change: `feat(skill)!` is the type
+   `feat`, the scope `skill`, breaking.
 
    | Level | When |
    | --- | --- |
-   | major | a type ends in `!` |
+   | major | a subject is breaking |
    | minor | a type is `feat` |
    | patch | anything else, reverts included |
 
@@ -53,14 +57,15 @@ commit hash) into every later command.
    `fix`) and `### Fixed` (`fix`), in that order; leave out a group with no
    lines. A line is the subject without its type and scope:
    `feat(skill): ask for the income (#7)` becomes `- ask for the income (#7)`.
-   Breaking subjects (`!`) get `(breaking)` at the end of the line.
+   A breaking subject gets `(breaking)` at the end of the line.
 5. **Bump and check.**
 
    ```sh
    f=skills/.claude-plugin/plugin.json; tmp=$(mktemp) && jq --arg v "$version" '.version = $v' "$f" >"$tmp" && mv "$tmp" "$f"
    ```
 
-   Then `npm run check`. If it fails, restore the two files and stop.
+   Then `npm run check` and `claude plugin validate skills`. If one fails,
+   restore the two files and stop.
 6. **Merge through a pull request, then tag the merge commit.**
 
    ```sh
@@ -76,7 +81,8 @@ commit hash) into every later command.
    `gh pr close <PR> --delete-branch`, then `git switch main`. When the checks
    pass, run `git fetch origin main`. If `origin/main` is not `$base`, `main`
    moved and the section misses its new commits: close the release the same
-   way, and start again at step 1. Otherwise merge:
+   way, and start again at step 1. Otherwise merge, with no *Finishing* of
+   `craft:github`, as the release closes no issue:
 
    ```sh
    gh pr merge <PR> --squash --delete-branch \
@@ -88,7 +94,9 @@ commit hash) into every later command.
    `gh pr view <PR> --json mergeCommit --jq .mergeCommit.oid` is `$merge`.
    Run `git fetch origin main`. If `git rev-parse "$merge^"` is not `$base`,
    commits landed between the check and the merge: stop before the tag, and
-   show the person `git log --oneline "$base..$merge^"`. Otherwise:
+   show the person `git log --oneline "$base..$merge^"` with the level that
+   step 3 gives for them: the person decides how to correct the release.
+   Otherwise:
 
    ```sh
    git tag -a "v$version" -m "v$version" "$merge"
@@ -105,7 +113,9 @@ commit hash) into every later command.
      && [ -n "$notes" ] && gh release create "v$version" --verify-tag --title "v$version" --notes "$notes"
    ```
 
-   Empty notes mean the heading of step 4 does not read `## $version `: fix
-   it through a pull request of its own, then run this again on `main`.
+   Empty notes mean the heading of step 4 does not read `## $version `:
+   correct the heading through a pull request, as a part of this release,
+   then run this again on `main`. When `gh` stops because the tag is not on
+   the remote, run the tag push of step 6, then this again.
 8. **Report** the new tag, the pull request, the release URL and the update
    steps from the README's *Update* section.

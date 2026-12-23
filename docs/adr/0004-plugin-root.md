@@ -37,8 +37,9 @@ new config folder:
   devDependencies and the tests.
 - `skills/budget-planner/` as the root: Codex does not find the skill.
 - A new `plugin/` folder with `plugin/skills/budget-planner/`: no `skills`
-  field, but each file of the skill moves, with each import of the tests and
-  the path of `upstream.yml`'s script.
+  field, but each file of the skill moves, with each import of the tests,
+  the default path of `source.json` in `.github/scripts/check-upstream.sh`
+  and the `include` of `tsconfig.json`.
 - `skills/` as the root: chosen.
 
 ## Decision
@@ -56,11 +57,17 @@ No `.codex-plugin/plugin.json`: Codex reads the Claude manifest.
 Good: an install holds the skill and its manifest only; no file of the skill
 moved; one `version` to move at a release.
 Bad: the root differs from craft's, so a reader who copies craft's layout
-brings the dependency install back. Codex reads the Claude manifest and the
-`skills` field by compatibility: its own format finds skills only in
-`<root>/skills/` (https://developers.openai.com/codex/plugins/build). A
-Codex release that drops the Claude manifest needs a
-`.codex-plugin/plugin.json` with the same `skills` field; one that drops the
-`skills` field needs the `plugin/` folder of the options. A second skill
-goes into `skills/<name>/` and into the `skills` field.
+brings the dependency install back. Codex reads the Claude manifest by
+compatibility ("accepts legacy and Claude-compatible manifests",
+https://developers.openai.com/codex/plugins/build): a Codex release that
+drops it needs a `.codex-plugin/plugin.json` with the same `skills` field. A
+second skill goes into `skills/<name>/` and into the `skills` field.
 
+## Invariants
+
+None.
+
+## Confirmation
+
+Review only: `skills/` holds no `package.json` with a lockfile. At each
+release, `/release` runs `claude plugin validate skills`.
