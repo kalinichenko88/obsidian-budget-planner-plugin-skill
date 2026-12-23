@@ -21,8 +21,8 @@
 - The author's notes already keep the income of the month in the property
   `total`, mostly in the base currency, and the author is paid in another
   currency (the author, 2026-12-23).
-- "For the history it is good to keep it in euro too" (the author,
-  2026-12-23).
+- For the history, the author wants the income kept in the currency of the
+  pay too (the author, 2026-12-23).
 
 ## Revisit when
 
