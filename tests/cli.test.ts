@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
@@ -112,6 +113,18 @@ describe('the command line', () => {
 
   test('summary reads a past month', () => {
     assert.equal(field(json(cli(copyVault(), 'summary', '--month', '2026-12')), 'left'), 1259);
+  });
+
+  test('runs through a linked skill folder', () => {
+    const link = join(mkdtempSync(join(tmpdir(), 'skills-')), 'budget-planner');
+
+    symlinkSync(new URL('../skills/budget-planner', import.meta.url), link);
+
+    const run = spawnSync(process.execPath, [join(link, 'scripts/budget.ts'), 'summary', '--month', '2026-12', '--vault', copyVault()], {
+      encoding: 'utf8',
+    });
+
+    assert.equal(field(json(run), 'left'), 1259);
   });
 
   test('write without --expect fails', () => {

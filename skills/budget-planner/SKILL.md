@@ -53,6 +53,14 @@ node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" convert <amount> <code>
 
 ## The flow
 
+Steps 1 to 7 build the budget of a month. A month can already have its
+budget, and the person can want only to look at it or discuss it, also later
+in the month. Then do steps 1 and 2, run
+`node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" summary --month <month>`, and
+go on with steps 6 and 7. Do the same when the person does not agree to
+`--replace` in step 4. `summary` also reads a past month, but in step 7 you
+change no row of a past month.
+
 ### 1. Node
 
 Run `node --version`. When it is below `v22.18.0`, stop, and tell the person
@@ -162,7 +170,8 @@ node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" write --month <target.month> --expe
   row. `--add`: the id of each missing row that the person adds. Give the
   option once for each id, and leave it out when there is no id.
 - `--replace`: only when `target.hasRows` is `true` and the person agreed.
-  When the person does not agree, do not run `write`.
+  When the person does not agree, do not run `write`: run `summary` and go on
+  with steps 6 and 7, as the start of *The flow* says.
 
 `write` makes no network request: it uses the rates that `plan` saved. It
 writes the block into the target note and the income into the income
@@ -185,16 +194,17 @@ The output of `summary` and `write`:
 
 Show the totals, the income, `left` and the shares.
 
-Then read each note of `notes.goals` and `notes.debts` of the plan that
-exists, and name each one that does not exist. Relate the goals and debts to
-the rows in words, with no number of your own. Say that an AI wrote this
+Then read each note that `notes.goals` and `notes.debts` of the settings
+file name, and name each one that does not exist. Relate the goals and debts
+to the rows in words, with no number of your own. Say that an AI wrote this
 advice, and that it is no professional advice. Give no advice on investment
 products or taxes.
 
 ### 7. Discussion
 
-The person and you discuss the costs. Change rows of the target block with
-your edit tool, only as the person says.
+The person and you discuss the costs. Change rows of the main block of the
+month with your edit tool, only as the person says. Change no row of a past
+month.
 
 - A category line has no indent and ends with `:`. A row is
   `<tab>[ ] | <name> | <amount> | <comment>` under its category. The padding
@@ -206,8 +216,9 @@ your edit tool, only as the person says.
   The output of `convert` has `amount`, `code`, `base`, `result`, `rate` and
   `date`.
 - After each change, run
-  `node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" summary --month <target.month>`,
-  and show its numbers.
+  `node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" summary --month <month>`,
+  and show its numbers. `<month>` is the month of the discussion:
+  `target.month` after a write.
 
 ## Errors
 
@@ -222,4 +233,5 @@ your edit tool, only as the person says.
 | `the budget of <month> has rows: ask the person, then pass --replace` | Show how the rows differ and ask, as in step 4. |
 | `… (plugin issue #57) …` or `… (plugin issue #58) …` | Show the error. Ask the person to add a category line in the source note. Then run `plan` again. |
 | `no month with a budget in the 24 months before <month>` | Tell the person that the skill needs a month note with rows in its first `budget` block. |
+| `<path>: the note has no budget block` (from `summary`) | Tell the person that the month has no budget yet. For a month that is not past, build it with steps 3 to 5. |
 | `self-check failed: nothing written` | Tell the person that the script wrote nothing. Do not edit the note yourself. |
