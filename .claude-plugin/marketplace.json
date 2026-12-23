@@ -1,0 +1,15 @@
+{
+  "name": "budget-planner",
+  "description": "The budget-planner skill for Claude Code and Codex: monthly budgets of the Obsidian plugin Budget Planner.",
+  "owner": {
+    "name": "Ivan Kalinichenko",
+    "url": "https://github.com/kalinichenko88"
+  },
+  "plugins": [
+    {
+      "name": "budget-planner",
+      "source": "./skills",
+      "description": "Builds the monthly budgets of the Obsidian plugin Budget Planner: carries the budget block of the previous month into a new month and converts the amounts in other currencies at the rate of the day."
+    }
+  ]
+}

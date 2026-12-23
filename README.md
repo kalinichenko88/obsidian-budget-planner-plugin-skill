@@ -38,38 +38,41 @@ Budget Planner 1.3.0. The model does no arithmetic.
 
 ## Install
 
-Clone the repository, and link the skill folder into the skills folder of
-your agent: `~/.claude/skills/` for Claude Code, `~/.agents/skills/` for
-Codex.
+The repository is its own plugin marketplace for Claude Code and Codex.
+
+Claude Code:
 
 ```sh
-git clone https://github.com/kalinichenko88/obsidian-budget-planner-plugin-skill.git
-cd obsidian-budget-planner-plugin-skill
-mkdir -p ~/.claude/skills ~/.agents/skills
-ln -sfn "$PWD/skills/budget-planner" ~/.claude/skills/budget-planner
-ln -sfn "$PWD/skills/budget-planner" ~/.agents/skills/budget-planner
+claude plugin marketplace add kalinichenko88/obsidian-budget-planner-plugin-skill
+claude plugin install budget-planner@budget-planner
 ```
 
-To copy the folder in place of a link, run the `ln` lines as `cp` lines:
+Codex:
 
 ```sh
-cp -R skills/budget-planner ~/.claude/skills/
-cp -R skills/budget-planner ~/.agents/skills/
+codex plugin marketplace add kalinichenko88/obsidian-budget-planner-plugin-skill
+codex plugin add budget-planner@budget-planner
 ```
 
-To update the skill, run `git pull` in the clone. With a link, that is all.
-With a copy, delete the old folders first, so that a file that the new
-version removed does not stay, and copy again:
+## Update
+
+The releases and their changes are in [CHANGELOG.md](CHANGELOG.md).
+
+Claude Code updates the plugin at a release, when its `version` changes, not
+at each push to `main`. Background auto-update is off for third-party
+marketplaces; turn it on under `/plugin` → Marketplaces → `budget-planner`,
+or update by hand:
 
 ```sh
-rm -rf ~/.claude/skills/budget-planner ~/.agents/skills/budget-planner
-cp -R skills/budget-planner ~/.claude/skills/
-cp -R skills/budget-planner ~/.agents/skills/
+claude plugin update budget-planner@budget-planner
 ```
 
-To change a copy into a link, delete the copied folders first with the
-`rm -rf` line above, then run the `ln` lines. When a copied folder is still
-there, `ln` puts the link inside it, and the copy stays active.
+Codex takes `main` as it is at each upgrade of the marketplace, also between
+releases:
+
+```sh
+codex plugin marketplace upgrade budget-planner
+```
 
 ## The month note
 
@@ -95,8 +98,9 @@ until the write is done.
 
 Start the agent in the vault folder, then call the skill:
 
-- Claude Code: `/budget-planner`
-- Codex: `$budget-planner`
+- Claude Code: `/budget-planner:budget-planner`, or `/budget-planner` when
+  no other command has that name
+- Codex: `$budget-planner:budget-planner`
 
 The agent can also start it when you ask for the budget of a month. With no
 month named, the skill builds the month after the current one.
@@ -143,6 +147,21 @@ npm run check
 vault in `tests/fixtures/` and make no network request. The structure is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the product decisions in
 [docs/PRODUCT.md](docs/PRODUCT.md).
+
+To try your edits in the agent at once, link the skill folder of the clone
+into the skills folder of your agent in place of the plugin. Uninstall the
+plugin first, so that the agent does not have the skill twice. Run the lines
+from the root of the clone.
+
+```sh
+mkdir -p ~/.claude/skills ~/.agents/skills
+ln -sfn "$PWD/skills/budget-planner" ~/.claude/skills/budget-planner
+ln -sfn "$PWD/skills/budget-planner" ~/.agents/skills/budget-planner
+```
+
+A release is `/release` in Claude Code, started in the clone. It moves the
+`version` in `skills/.claude-plugin/plugin.json`, writes the section of
+[CHANGELOG.md](CHANGELOG.md), tags `vX.Y.Z` and publishes a GitHub release.
 
 ## License
 

@@ -55,7 +55,7 @@ OpenAI rule on "tailored advice that requires a license".
 ## Decisions
 
 - [0001 First version: carry the previous month forward](pdr/0001-first-version.md) — accepted; revisit when: the author has no budget note for a month in 2027, or reports that the carry-over still needs manual work
-- [0002 Distribution: a public repository from day one](pdr/0002-distribution.md) — accepted; revisit when: a person other than the author opens an issue or asks how to install the skill
+- [0002 Distribution: a public repository that is its own plugin marketplace](pdr/0002-distribution.md) — accepted; revisit when: a person other than the author installs the skill, opens an issue or asks for it in a catalog
 - [0003 Currencies: one base currency, rates of the run day](pdr/0003-currencies.md) — accepted; revisit when: a user needs a base currency other than GEL, or the rate source changes or stops
 - [0004 The month note: the template gives an empty block, the skill fills it](pdr/0004-month-note.md) — accepted; revisit when: a user asks the skill to create the month note itself
 - [0005 Income: the skill asks for it on each run and keeps both amounts](pdr/0005-income.md) — accepted; revisit when: a user has more than one income in a month that must stay apart

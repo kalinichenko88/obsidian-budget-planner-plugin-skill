@@ -4,6 +4,10 @@
 - Level: project
 - Date: 2026-12-23
 
+## Updates
+
+- 2026-12-23 the author's request to install the skill as craft installs: Decision. Was: "Wider advice, installs through a catalog, and changes to the plugin's format come after the first version is in use."
+
 ## Decision
 
 We will make the first version for one workflow: build the budget of a new
@@ -19,8 +23,8 @@ month from the budget of the previous month.
 - The skill writes only into the note of the new month.
 
 Advice in the first version uses only numbers that a script computes
-(PDR 0006). Wider advice, installs through a catalog, and changes to the
-plugin's format come after the first version is in use.
+(PDR 0006). Wider advice and changes to the plugin's format come after the
+first version is in use. The install is in PDR 0002.
 
 ## Rests on
 
