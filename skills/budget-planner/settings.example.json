@@ -1,0 +1,8 @@
+{
+  "monthNote": "Journal/Monthly/{YYYY}-{MM}.md",
+  "baseCurrency": "GEL",
+  "currencies": { "USD": ["$", "usd"], "EUR": ["€", "eur", "euro"] },
+  "rates": { "source": "nbg" },
+  "income": { "property": "total" },
+  "notes": { "goals": [], "debts": [] }
+}
