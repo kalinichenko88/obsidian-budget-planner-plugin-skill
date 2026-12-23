@@ -32,9 +32,9 @@ commit hash) into every later command.
    `v*` tag, the first release has no tag yet: with `version` as the value
    of `jq -r .version skills/.claude-plugin/plugin.json`, tag `$base` as
    `v$version` and push the tag as step 6 does, publish it as step 7 does,
-   report as step 8 does, and stop. No commits since the tag: stop, there is nothing to release. If
-   `jq -r .version skills/.claude-plugin/plugin.json` is not `${last#v}`,
-   stop: the field moved outside a release. The same when
+   report as step 8 does, and stop. No commits since the tag: stop, there
+   is nothing to release. If `jq -r .version skills/.claude-plugin/plugin.json`
+   is not `${last#v}`, stop: the field moved outside a release. The same when
    `grep -m1 '^## ' CHANGELOG.md` is not `## ${last#v} ...`.
 3. **Pick the level.** `$ARGUMENTS` when it is `major`, `minor` or `patch`;
    empty, the highest that applies; anything else, stop and say it is not a
