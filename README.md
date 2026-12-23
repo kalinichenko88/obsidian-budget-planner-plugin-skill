@@ -10,14 +10,14 @@ Carrying the rows from one month to the next by hand, and converting the
 amounts from other currencies, is hard work. The skill makes the budget of a
 new month in a few minutes:
 
-- It carries the first `budget` block of the previous month into the note of
-  the new month, with every tick cleared.
+- It carries the first `budget` block of the latest month that has rows (up to
+  24 months back) into the note of the new month, with every tick cleared.
 - It converts each row whose comment starts with an amount in another
   currency, as `$500` or `120 euro`, at the official rate of the National
   Bank of Georgia of the day, rounded to a whole number. The comment stays.
-- It flags new rows (no earlier month has them, maybe a one-off cost) and
-  missing rows (earlier months have them, the previous month does not), and
-  asks you about each one.
+- It flags new rows (none of the 3 earlier months with a budget has them,
+  maybe a one-off cost) and missing rows (at least 2 of those months have
+  them, the source month does not), and asks you about each one.
 - It asks for the income of the month and writes it into a property of the
   note, in the base currency and in its own currency.
 - It writes the block only after you agree. Then it shows the totals, what is
@@ -85,6 +85,12 @@ already has rows, the skill shows how they differ from the new block and asks
 before it replaces them. When the note of the month does not exist, the skill
 asks you to create it from your template.
 
+The block's fences must each be a line of their own, and each line between
+them a row or a category, as the plugin writes them; the skill refuses any
+other block, so that a write never replaces text of yours. It writes the note
+in place, and keeps a copy of the note's text in `.budget-planner/backup/`
+until the write is done.
+
 ## Use
 
 Start the agent in the vault folder, then call the skill:
@@ -114,11 +120,12 @@ each one. The shape is in
 
 ## Rates
 
-The script asks the National Bank of Georgia for the rates once on each run
-(`nbg.gov.ge`), and keeps the last rates in `.budget-planner/rates.json`. A
-second run on the same day uses the saved rates. When the bank does not
-answer, the script uses the saved rates and shows their date. The sandbox of
-your agent can block the request: then allow the network for `nbg.gov.ge`.
+The script asks the National Bank of Georgia for the rates at most once on
+each run (`nbg.gov.ge`), and keeps the last rates in
+`.budget-planner/rates.json`. A second run on the same day uses the saved
+rates. When the bank does not answer, the script uses the saved rates and
+shows their date. The sandbox of your agent can block the request: then allow
+the network for `nbg.gov.ge`.
 
 ## Your data
 
