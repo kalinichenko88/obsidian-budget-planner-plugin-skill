@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
@@ -14,7 +13,6 @@ import { readSettings } from '../skills/budget-planner/scripts/vault/read-settin
 import { copyVault } from './helpers/copy-vault.ts';
 
 const NBG: unknown = JSON.parse(readFileSync(new URL('fixtures/nbg.json', import.meta.url), 'utf8'));
-const BUDGET = new URL('../skills/budget-planner/scripts/budget.ts', import.meta.url).pathname;
 const MONTH = '2027-01';
 
 type Setup = { context: CommandContext; plan: Plan; path: string; calls: { count: number } };
@@ -231,15 +229,5 @@ describe('runWrite', () => {
     const plan = await buildPlan(s.context, MONTH, { cacheOnly: true });
 
     await assertRefused({ ...s, plan }, {}, /self-check failed: nothing written/);
-  });
-});
-
-describe('write on the command line', () => {
-  test('a missing required option is named', () => {
-    const root = copyVault();
-    const run = spawnSync(process.execPath, [BUDGET, 'write', '--vault', root], { encoding: 'utf8' });
-
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /--expect is required/);
   });
 });

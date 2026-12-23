@@ -19,7 +19,29 @@ the design of the first version is in
 - `docs/`: this file, the product decisions (`PRODUCT.md`, `pdr/`), the ADRs
   (`adr/`), and the specs and plans (`superpowers/`).
 
-The codemap of `scripts/` comes with its first code.
+In `skills/budget-planner/scripts/`:
+
+- `budget.ts`: the command line. It reads the arguments, runs one command,
+  and prints its JSON, or one line `error: <message>`.
+- `commands/`: one file for each command (`plan`, `write`, `summary`,
+  `convert`), the digest that `write` compares with the plan, and the read of
+  a number property of a note.
+- `plugin/`: the port of the plugin's parse rules, one file for each file of
+  the plugin. `source.json` records the plugin's version, commit and the blob
+  SHA of each copied file.
+- `models/`: the types that two files or more use, one type for each file.
+- The rule modules, one folder for each area:
+  - `vault/`: open a vault, read and check the settings, compare the
+    plugin's version;
+  - `months/`: the month argument, the path of a month note, the main block,
+    and the source and earlier months;
+  - `carry-over/`: the key of a row, the new and missing rows, the warnings,
+    and the new block;
+  - `currency/`: the rates from the National Bank of Georgia and
+    `rates.json`, an amount in a comment, and the conversion;
+  - `totals/`: the totals as the plugin's footer counts them, and the share
+    of each category in the income;
+  - `front-matter/`: read and set a property of a note.
 
 ## Modules
 
@@ -55,10 +77,19 @@ calls.
   Check: grep `node:test` in `skills/`.
 - **I-3.** The repository holds no personal data: test data and examples are
   made up.
+- **I-4.** No code file in `skills/` or `tests/` has more than 150 lines.
+  Check: lines 150 in `skills/` `tests/`.
+- **I-5.** No folder in `skills/` or `tests/` holds more than 12 code files
+  of its own.
+  Check: files 12 in `skills/` `tests/`.
 
 ## Limits of decomposition
 
-None yet: they come from the project's own sizes, after the first code.
+I-4 and I-5 are the limits, from the project's own sizes on 2026-12-23: 90%
+of the 61 code files had at most 132 lines, and 11 of the 12 folders held at
+most 11 code files of their own. Each limit is a signal, not a gate: a file
+or a folder past it gets its jobs counted. `models/` is past I-5 by its rule
+of one type for each file.
 
 ## ADRs
 

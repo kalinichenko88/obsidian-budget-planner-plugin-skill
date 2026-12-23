@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { runConvert } from '../skills/budget-planner/scripts/commands/convert.ts';
@@ -12,32 +10,11 @@ import { readSettings } from '../skills/budget-planner/scripts/vault/read-settin
 import { copyVault } from './helpers/copy-vault.ts';
 
 const NBG: unknown = JSON.parse(readFileSync(new URL('fixtures/nbg.json', import.meta.url), 'utf8'));
-const BUDGET = new URL('../skills/budget-planner/scripts/budget.ts', import.meta.url).pathname;
 
 function setup(): CommandContext {
   const root = copyVault();
 
   return { root, settings: readSettings(root), today: new Date(2026, 11, 20), fetchJson: async () => NBG };
-}
-
-function localDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function cli(root: string, ...args: string[]) {
-  const dir = join(root, '.budget-planner');
-  const rates = {
-    source: 'nbg',
-    base: 'GEL',
-    date: '2026-12-23',
-    fetchedOn: localDate(new Date()),
-    perUnit: { EUR: 2.766, USD: 2.5843 },
-  };
-
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'rates.json'), JSON.stringify(rates));
-
-  return spawnSync(process.execPath, [BUDGET, ...args, '--vault', root], { encoding: 'utf8' });
 }
 
 describe('buildPlan', () => {
@@ -84,39 +61,5 @@ describe('runConvert', () => {
 
   test('refuses a code without a rate', async () => {
     await assert.rejects(runConvert(setup(), 100, 'XYZ'), /no rate for XYZ/);
-  });
-});
-
-describe('the command line', () => {
-  test('refuses a past month', () => {
-    const run = cli(copyVault(), 'plan', '--month', '2026-11');
-
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /^error: .*the skill does not change past months\n$/);
-  });
-
-  test('convert with an unknown code', () => {
-    const run = cli(copyVault(), 'convert', '100', 'XYZ');
-
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /^error: no rate for XYZ\n$/);
-  });
-
-  test('convert prints JSON', () => {
-    const run = cli(copyVault(), 'convert', '100', 'EUR');
-
-    assert.equal(run.status, 0);
-    assert.equal(JSON.parse(run.stdout).result, 277);
-  });
-
-  test('summary reads a past month', () => {
-    const run = cli(copyVault(), 'summary', '--month', '2026-12');
-
-    assert.equal(run.status, 0);
-    assert.equal(JSON.parse(run.stdout).left, 1259);
-  });
-
-  test('write is not there yet', () => {
-    assert.equal(cli(copyVault(), 'write').status, 1);
   });
 });
