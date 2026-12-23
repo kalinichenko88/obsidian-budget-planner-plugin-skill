@@ -74,5 +74,7 @@ describe('planDigest', () => {
     assert.notEqual(a, planDigest({ ...base, targetText: 'abd' }));
     assert.notEqual(a, planDigest({ ...base, earlierBlocks: [{ month: '2026-11', code: 'z' }] }));
     assert.notEqual(a, planDigest({ ...base, settings: { ...settings, baseCurrency: 'USD' } }));
+    assert.notEqual(a, planDigest({ ...base, rates: { ...rates, perUnit: { USD: 2.8 } } }));
+    assert.notEqual(a, planDigest({ ...base, sourceBlock: 'w' }));
   });
 });

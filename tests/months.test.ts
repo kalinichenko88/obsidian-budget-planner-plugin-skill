@@ -79,6 +79,10 @@ describe('findMainBlock', () => {
 describe('findHistory', () => {
   test('takes the latest month with a row, then 3 earlier, skipping a gap', () => {
     const root = copyVault();
+
+    // A fourth earlier month with a budget, past the 3.
+    cpSync(join(root, 'Journal/Monthly/2026-08.md'), join(root, 'Journal/Monthly/2026-07.md'));
+
     const history = findHistory(root, readSettings(root), '2027-01');
 
     assert.equal(history.source.month, '2026-12');

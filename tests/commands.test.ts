@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
@@ -43,6 +43,20 @@ describe('buildPlan', () => {
   test('cacheOnly without saved rates fails', async () => {
     await assert.rejects(buildPlan(setup(), '2027-01', { cacheOnly: true }), /no saved rates/);
   });
+
+  test('refuses a source block that does not start a line, and names the note', async () => {
+    for (const prefix of ['  ', '> ']) {
+      const context = setup();
+      const path = join(context.root, 'Journal/Monthly/2026-12.md');
+      const text = readFileSync(path, 'utf8').replace(/^```budget\n[\s\S]*?^```$/m, (block) => {
+        return block.replace(/^/gm, prefix);
+      });
+
+      writeFileSync(path, text);
+
+      await assert.rejects(buildPlan(context, '2027-01'), /2026-12\.md: the budget block must start a line, not after spaces or >/);
+    }
+  });
 });
 
 describe('runSummary', () => {
@@ -52,6 +66,18 @@ describe('runSummary', () => {
     assert.equal(summary.income, 4149);
     assert.equal(summary.left, 1259);
     assert.equal(summary.totals.total, 2890);
+  });
+
+  test('warns when the income property is not a number', () => {
+    const context = setup();
+    const path = join(context.root, 'Journal/Monthly/2026-12.md');
+
+    writeFileSync(path, readFileSync(path, 'utf8').replace('total: 4149', 'total: abc'));
+
+    const summary = runSummary(context, '2026-12');
+
+    assert.equal(summary.income, null);
+    assert.ok(summary.warnings.includes('The property "total" holds "abc", which is not a number.'));
   });
 
   test('a month without a block is an error that names the path', () => {
@@ -66,6 +92,10 @@ describe('runConvert', () => {
     const out = await runConvert(setup(), 100, 'EUR');
 
     assert.deepEqual(out, { amount: 100, code: 'EUR', base: 'GEL', result: 277, rate: 2.766, date: '2026-12-23', warnings: [] });
+  });
+
+  test('refuses an amount that is not a number', async () => {
+    await assert.rejects(runConvert(setup(), Number.NaN, 'EUR'), /amount: must be a number, got NaN/);
   });
 
   test('refuses a code without a rate', async () => {

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { describe, test } from 'node:test';
+import fs, { lstatSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, mock, test } from 'node:test';
 
 import { buildPlan } from '../skills/budget-planner/scripts/commands/plan.ts';
 import { runWrite } from '../skills/budget-planner/scripts/commands/write.ts';
@@ -18,7 +21,7 @@ const MONTH = '2027-01';
 
 type Setup = { context: CommandContext; plan: Plan; path: string; calls: { count: number } };
 
-// The plan run saves rates.json; the write context then fails on any fetch.
+// The plan run saves rates.json; the write context then fails on any fetch, and counts it.
 async function setup(edit?: (text: string) => string): Promise<Setup> {
   const root = copyVault();
   const settings = readSettings(root);
@@ -48,7 +51,7 @@ async function setup(edit?: (text: string) => string): Promise<Setup> {
     fetchJson: async () => {
       calls.count += 1;
 
-      return nbg;
+      throw new Error('the write context makes no request');
     },
   };
   const plan = await buildPlan(context, MONTH, { cacheOnly: true });
@@ -175,6 +178,15 @@ describe('runWrite', () => {
     assert.match(readFileSync(s.path, 'utf8'), /Kept/);
   });
 
+  test('an edit of rates.json after the plan is refused', async () => {
+    const s = await setup();
+    const file = `${s.context.root}/.budget-planner/rates.json`;
+
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/"EUR": [\d.]+/, '"EUR": 2.9'));
+
+    await assertRefused(s, {}, /changed after the plan/);
+  });
+
   test('a missing target note is refused', async () => {
     const s = await setup();
     const missing = await buildPlan(s.context, '2027-02', { cacheOnly: true });
@@ -237,5 +249,61 @@ describe('runWrite', () => {
     const plan = await buildPlan(s.context, MONTH, { cacheOnly: true });
 
     await assertRefused({ ...s, plan }, {}, /self-check failed: nothing written/);
+  });
+
+  test('a write that fails part way keeps the note and leaves no temporary file', async () => {
+    const s = await setup();
+    const before = readFileSync(s.path);
+    const files = readdirSync(dirname(s.path));
+    const write = fs.writeFileSync;
+
+    // A full disk: the write puts part of the data, then throws.
+    mock.method(fs, 'writeFileSync', (file: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView) => {
+      write(file, String(data).slice(0, 10));
+      throw new Error('ENOSPC: no space left on device');
+    });
+    syncBuiltinESMExports();
+
+    try {
+      await assert.rejects(runWrite(s.context, input(s.plan)), /ENOSPC/);
+    } finally {
+      mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+
+    assert.deepEqual(readFileSync(s.path), before);
+    assert.deepEqual(readdirSync(dirname(s.path)), files);
+  });
+
+  test('a write through a linked note keeps the link', async () => {
+    const s = await setup();
+    const real = join(mkdtempSync(join(tmpdir(), 'notes-')), 'real.md');
+
+    renameSync(s.path, real);
+    symlinkSync(real, s.path);
+    await runWrite(s.context, input(s.plan));
+
+    assert.ok(lstatSync(s.path).isSymbolicLink());
+    assert.equal(readProperty(readFileSync(real, 'utf8'), 'total'), '4149');
+  });
+
+  test('a main block that does not start a line is refused, and the note is unchanged', async () => {
+    for (const block of ['- Budget\n  ```budget\n  ```', '> ```budget\n> ```']) {
+      const s = await setup();
+
+      writeFileSync(s.path, readFileSync(s.path, 'utf8').replace('```budget\n```', `${block}\n\n\`\`\`dataview\nLIST\n\`\`\``));
+
+      // Without the check, plan reads the block up to the dataview fence, and write with its digest replaces that span.
+      const expect = await buildPlan(s.context, MONTH, { cacheOnly: true }).then(
+        (plan) => {
+          return plan.digest;
+        },
+        () => {
+          return s.plan.digest;
+        },
+      );
+
+      await assertRefused(s, { expect }, /2027-01\.md: the budget block must start a line, not after spaces or >/);
+    }
   });
 });

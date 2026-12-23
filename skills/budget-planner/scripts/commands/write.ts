@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 import type { CommandContext } from '../models/command-context.ts';
 import type { ParsedBudget } from '../models/parsed-budget.ts';
@@ -96,9 +96,24 @@ export async function runWrite(context: CommandContext, input: WriteInput): Prom
 
   selfCheck(next, budget, written);
 
-  writeFileSync(notePath, next);
+  writeAtomic(notePath, next);
 
   return runSummary(context, month);
+}
+
+// A failed write leaves the note as it was: the new text goes to a file beside it, and a rename replaces the note.
+function writeAtomic(path: string, text: string): void {
+  // The real path keeps a linked note a link.
+  const target = realpathSync(path);
+  const temporary = `${target}.tmp`;
+
+  try {
+    writeFileSync(temporary, text);
+    renameSync(temporary, target);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
 }
 
 function selfCheck(text: string, budget: ParsedBudget, written: Record<string, number>): void {

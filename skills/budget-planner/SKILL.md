@@ -189,11 +189,13 @@ The output of `summary` and `write`:
 | `month`, `path` | The month and its note. |
 | `totals` | The total of each category and the grand total, as in `plan`. |
 | `income` | The income property of the note, or `null`. |
-| `left` | The income minus the grand total, or `null` with no income. |
-| `shares` | The share of each category in the income, each as `name` and `percent` (a whole number), or `null` with no income. |
+| `left` | The income minus the grand total, or `null` with no income or an income of 0. |
+| `shares` | The share of each category in the income, each as `name` and `percent` (a whole number), or `null` with no income or an income of 0. |
 | `warnings` | The warnings, each as a sentence. |
 
-Show the totals, the income, `left` and the shares.
+Show the totals, the income, `left` and the shares. Show each warning too:
+a warning can say that the income property is not a number, or that the
+plugin misreads an amount.
 
 Then read each note that `notes.goals` and `notes.debts` of the settings
 file name, and name each one that does not exist. Relate the goals and debts
@@ -216,12 +218,13 @@ month.
   `NBG did not answer: …`, a warning can say that the rates are older saved
   rates. Write its `result` as the amount. Start the comment with the
   original amount and its mark, as `$50`, so that the next month converts it
-  again. The output of `convert` has `amount`, `code`, `base`, `result`,
-  `rate`, `date` and `warnings`.
+  again. Write the original amount as digits with no group separator, the
+  same form as `--income`: `$1500`, not `$1,500`. The output of `convert` has
+  `amount`, `code`, `base`, `result`, `rate`, `date` and `warnings`.
 - After each change, run
   `node "${CLAUDE_SKILL_DIR}/scripts/budget.ts" summary --month <month>`,
-  and show its numbers. `<month>` is the month of the discussion:
-  `target.month` after a write.
+  and show its numbers and each of its warnings. `<month>` is the month of
+  the discussion: `target.month` after a write.
 
 ## Errors
 
@@ -230,14 +233,15 @@ month.
 | `no settings: <path>` | Do the setup (step 2). |
 | A key of the settings, as `monthNote: …` | Correct the settings with the person. |
 | A JSON syntax error in `settings.json` (the parser's message). You may have written that file in setup. | Show the message to the person. Fix the file with the person, as for a key error. |
-| `no rates: allow the network for nbg.gov.ge, then run again` | Ask the person to allow the network for `nbg.gov.ge` in the agent's sandbox. Then run the same command again. |
+| `no rates: allow the network for nbg.gov.ge, then run again` | Ask the person to allow the network for `nbg.gov.ge` in the agent's sandbox. Then run the same command again. When the network is already allowed, the bank may not answer: ask the person to try again later. |
 | `the notes or the rates changed after the plan: run plan again` | Run `plan` again, show what changed, and ask again. |
 | `create the note of <month> from your template first` | Ask the person to create the note from their template. Then run `plan` again. |
+| `<path>: the budget block must start a line, not after spaces or >` | Show it to the person. Ask the person to move the first `budget` block of the note to the start of a line, with no spaces and no `>` before its fences: out of a list item or a callout. Then run the same command again. |
 | `add an empty budget block to <path>` | Ask the person to add an empty `budget` block to the note, and to their note template. Then run `plan` again. |
 | `the budget of <month> has rows: ask the person, then pass --replace` | Show how the rows differ and ask, as in step 4. |
 | `… (plugin issue #57) …` or `… (plugin issue #58) …` | Show the error. Ask the person to add a category line in the source note. Then run `plan` again. |
 | `no month with a budget in the 24 months before <month>` | Tell the person that the skill needs a month note with rows in its first `budget` block. |
 | `<path>: the note has no budget block` (from `summary`) | Tell the person that the month has no budget yet. For a month that is not past, build it with steps 3 to 5. |
 | `self-check failed: nothing written` | Tell the person that the script wrote nothing. Do not edit the note yourself. |
-| A failed save of `<vault>/.budget-planner/rates.json` stops `plan` and `convert` with the message of the system, as `EPERM` or `EACCES` … `rates.json`. A sandbox can cause it: it lets the agent write only in the folder where it started, and `--vault` names another folder. | Ask the person to allow writes to the folder of the vault, or to start the agent in the vault. Then run the same command again. |
+| A failed save of a file in the vault stops the command with the message of the system, as `EPERM` or `EACCES` and the path of the file: `<vault>/.budget-planner/rates.json` for `plan` and `convert`, the month note, or the `<note>.tmp` file beside it, for `write`. A sandbox can cause it: it lets the agent write only in the folder where it started, and `--vault` names another folder. | Ask the person to allow writes to the folder of the vault, or to start the agent in the vault. Then run the same command again. |
 | Any other error, as `not a vault: …` | Show it to the person as it is, and change no file. You may give a corrected command, with an absolute `--vault`, and run it again. |

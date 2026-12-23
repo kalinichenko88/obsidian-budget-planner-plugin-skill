@@ -10,7 +10,8 @@ import { copyVault } from './helpers/copy-vault.ts';
 
 const budget = new URL('../skills/budget-planner/scripts/budget.ts', import.meta.url).pathname;
 
-// Each run first saves the rates of tests/fixtures/nbg.json with today's date, so the script makes no request.
+// Each run first saves rates with today's date, so the script makes no request.
+// They are the per-unit rates of tests/fixtures/nbg.json, written out here.
 function cli(root: string, ...args: string[]) {
   const dir = join(root, '.budget-planner');
   const rates = {
@@ -33,6 +34,19 @@ function targetMonth(): string {
   const current = localDate(new Date()).slice(0, 7);
 
   return current > '2027-01' ? current : '2027-01';
+}
+
+// A vault with an empty note for the target month, and the digest of its plan.
+function planned(): { root: string; month: string; path: string; plan: unknown; digest: string } {
+  const root = copyVault();
+  const month = targetMonth();
+  const path = join(root, `Journal/Monthly/${month}.md`);
+
+  writeFileSync(path, readFileSync(join(root, 'Journal/Monthly/2027-01.md'), 'utf8'));
+
+  const plan = json(cli(root, 'plan', '--month', month));
+
+  return { root, month, path, plan, digest: String(field(plan, 'digest')) };
 }
 
 function json(run: ReturnType<typeof cli>): unknown {
@@ -62,16 +76,9 @@ function idByName(list: unknown, name: string): string {
 
 describe('the command line', () => {
   test('plan, write and summary make the target month', () => {
-    const root = copyVault();
-    const month = targetMonth();
-    const path = join(root, `Journal/Monthly/${month}.md`);
-
-    writeFileSync(path, readFileSync(join(root, 'Journal/Monthly/2027-01.md'), 'utf8'));
-
-    const plan = json(cli(root, 'plan', '--month', month));
+    const { root, month, path, plan, digest } = planned();
     const gift = idByName(field(plan, 'rows'), 'Birthday gift');
     const gym = idByName(field(plan, 'missingRows'), 'Gym');
-    const digest = String(field(plan, 'digest'));
     const written = json(
       cli(root, 'write', '--month', month, '--expect', digest, '--income', '1500', '--income-currency', 'EUR', '--drop', gift, '--add', gym),
     );
@@ -88,6 +95,20 @@ describe('the command line', () => {
     assert.match(note, /\| Gym +\| 60$/m);
     assert.doesNotMatch(note, /Birthday gift/);
     assert.match(note, /^total_eur: 1500$/m);
+  });
+
+  test('write with no --income-currency takes the income in the base currency', () => {
+    const { root, month, path, digest } = planned();
+
+    assert.equal(field(json(cli(root, 'write', '--month', month, '--expect', digest, '--income', '4000')), 'income'), 4000);
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /^total_/m);
+  });
+
+  test('write refuses an empty --income', () => {
+    const run = cli(copyVault(), 'write', '--expect', 'x', '--income', '');
+
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /^error: income must be a number, not below 0: NaN\n$/);
   });
 
   test('refuses a past month', () => {

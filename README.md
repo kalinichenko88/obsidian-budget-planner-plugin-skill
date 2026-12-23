@@ -46,15 +46,25 @@ Codex.
 git clone https://github.com/kalinichenko88/obsidian-budget-planner-plugin-skill.git
 cd obsidian-budget-planner-plugin-skill
 mkdir -p ~/.claude/skills ~/.agents/skills
-ln -s "$PWD/skills/budget-planner" ~/.claude/skills/budget-planner
-ln -s "$PWD/skills/budget-planner" ~/.agents/skills/budget-planner
+ln -sfn "$PWD/skills/budget-planner" ~/.claude/skills/budget-planner
+ln -sfn "$PWD/skills/budget-planner" ~/.agents/skills/budget-planner
 ```
 
-To copy the folder in place of a link:
+To copy the folder in place of a link, run the `ln` lines as `cp` lines:
 
 ```sh
-cp -R skills/budget-planner ~/.claude/skills/budget-planner
-cp -R skills/budget-planner ~/.agents/skills/budget-planner
+cp -R skills/budget-planner ~/.claude/skills/
+cp -R skills/budget-planner ~/.agents/skills/
+```
+
+To update the skill, run `git pull` in the clone. With a link, that is all.
+With a copy, delete the old folders first, so that a file that the new
+version removed does not stay, and copy again:
+
+```sh
+rm -rf ~/.claude/skills/budget-planner ~/.agents/skills/budget-planner
+cp -R skills/budget-planner ~/.claude/skills/
+cp -R skills/budget-planner ~/.agents/skills/
 ```
 
 ## The month note
